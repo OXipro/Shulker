@@ -7,6 +7,10 @@ dependencies {
     commonImplementation(project(":packages:shulker-proxy-api"))
     commonImplementation(project(":packages:shulker-cluster-api-impl"))
 
+    // Kubernetes watches (server directory, drain, LB address)
+    commonImplementation(libs.kubernetes.client)
+    commonImplementation(libs.kubernetes.client.http)
+
     // Utils
     commonImplementation(libs.apache.commons.io)
     commonImplementation(libs.snakeyaml)

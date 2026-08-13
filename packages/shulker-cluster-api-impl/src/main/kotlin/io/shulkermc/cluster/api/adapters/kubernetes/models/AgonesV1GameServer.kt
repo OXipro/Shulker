@@ -24,10 +24,10 @@ import io.fabric8.kubernetes.model.annotation.Version
 @JsonPropertyOrder("apiVersion", "kind", "metadata", "spec", "status")
 class AgonesV1GameServer : CustomResource<AgonesV1GameServer.Spec, AgonesV1GameServer.Status>(), Namespaced {
     companion object {
-        const val GROUP = "agones.dev"
-        const val VERSION = "v1"
-        const val KIND = "GameServer"
-        const val PLURAL = "gameservers"
+        const val GROUP = AgonesResources.GROUP
+        const val VERSION = AgonesResources.VERSION
+        const val KIND = AgonesResources.GAME_SERVER_KIND
+        const val PLURAL = AgonesResources.GAME_SERVER_PLURAL
     }
 
     @JsonDeserialize(using = JsonDeserializer.None::class)

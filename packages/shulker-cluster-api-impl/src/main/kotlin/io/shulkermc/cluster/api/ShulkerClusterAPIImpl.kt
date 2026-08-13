@@ -38,13 +38,19 @@ class ShulkerClusterAPIImpl(val logger: Logger) : ShulkerClusterAPI(), Closeable
     val selfReference: KubernetesObjectRef
     val owningFleetReference: Optional<KubernetesObjectRef>
 
-    val kubernetesGateway: KubernetesGatewayAdapter
     val jedisPool: JedisPool
     val mojangGateway: MojangGatewayAdapter
     val cache: CacheAdapter
     val pubSub: RedisPubSubAdapter
 
     var operatorSdk: ShulkerSDK? = null
+
+    // fabric8 is only on the proxy runtime classpath. Server agents never
+    // touch this, so they can ship without the Kubernetes client.
+    private val kubernetesGatewayLazy: Lazy<KubernetesGatewayAdapter>
+
+    val kubernetesGateway: KubernetesGatewayAdapter
+        get() = this.kubernetesGatewayLazy.value
 
     init {
         this.logger.fine("Creating Agones SDK from environment")
@@ -61,19 +67,25 @@ class ShulkerClusterAPIImpl(val logger: Logger) : ShulkerClusterAPI(), Closeable
             this.logger.info("Identified owning fleet: ${this.owningFleetReference.get()}")
         }
 
-        this.kubernetesGateway = ImplKubernetesGatewayAdapter(this.selfReference, this.owningFleetReference)
         this.jedisPool = this.configuration.redis.createJedisPool()
         this.jedisPool.resource.use { jedis -> jedis.ping() }
         this.mojangGateway = HttpMojangGatewayAdapter()
         this.cache = RedisCacheAdapter(this.jedisPool)
         this.pubSub = RedisPubSubAdapter(this.selfReference.name, this.jedisPool)
+
+        this.kubernetesGatewayLazy =
+            lazy(LazyThreadSafetyMode.NONE) {
+                ImplKubernetesGatewayAdapter(this.selfReference, this.owningFleetReference)
+            }
     }
 
     override fun close() {
         try {
             this.pubSub.close()
             this.jedisPool.destroy()
-            this.kubernetesGateway.destroy()
+            if (this.kubernetesGatewayLazy.isInitialized()) {
+                this.kubernetesGateway.destroy()
+            }
         } catch (
             @Suppress("TooGenericExceptionCaught") e: Exception,
         ) {
