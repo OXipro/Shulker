@@ -14,6 +14,7 @@ lazy_static! {
             ..ObjectMeta::default()
         },
         spec: MinecraftClusterSpec {
+            online_mode: None,
             network_admins: None,
             redis: None,
             optimal_choice_region: None,
