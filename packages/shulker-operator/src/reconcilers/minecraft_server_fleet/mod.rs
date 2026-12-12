@@ -31,7 +31,7 @@ mod fleet;
 mod fleet_autoscaler;
 
 #[cfg(test)]
-mod fixtures;
+pub(crate) mod fixtures;
 
 struct MinecraftServerFleetReconciler {
     client: kube::Client,

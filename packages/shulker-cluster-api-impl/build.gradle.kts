@@ -5,8 +5,9 @@ dependencies {
     // Agones
     api(project(":packages:google-agones-sdk"))
 
-    // Kubernetes
+    // Kubernetes / fabric8 is compile-only here so server agents do not
+    // shade the client. Proxy agent redeclares it as a runtime dependency.
     compileOnlyApi(libs.kubernetes.client.api)
-    runtimeOnly(libs.kubernetes.client)
-    implementation(libs.kubernetes.client.http)
+    compileOnly(libs.kubernetes.client)
+    compileOnly(libs.kubernetes.client.http)
 }

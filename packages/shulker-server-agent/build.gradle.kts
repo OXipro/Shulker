@@ -3,6 +3,9 @@ import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 dependencies {
     commonApi(project(":packages:shulker-server-api"))
     commonApi(project(":packages:shulker-cluster-api-impl"))
+    commonImplementation("com.oxipro.optimalchoice:oc-api:1.0")
+    commonImplementation("com.oxipro.optimalchoice:oc-core:1.0")
+    commonImplementation("com.oxipro.optimalchoice:oc-redis:1.0")
 
     // Agones
     commonImplementation(project(":packages:google-agones-sdk"))

@@ -51,6 +51,10 @@ spec:
                   type: string
                 nullable: true
                 type: array
+              optimalChoiceRegion:
+                description: Optimal Choice region of this cluster. A `MinecraftServer`, a `MinecraftServerFleet` template, or a `ProxyFleet` template overrides it by setting `config.optimalChoiceRegion`.
+                nullable: true
+                type: string
               redis:
                 description: Redis configuration to use as a synchronization backend for the different Shulker components
                 nullable: true
