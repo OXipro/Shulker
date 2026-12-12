@@ -359,6 +359,9 @@ mod bungeecord {
                 ttl_seconds: 300,
                 players_delta_before_exclusion: 15,
                 skip_agent_download: false,
+                use_optimal_choice: false,
+                optimal_choice_region: None,
+                optimal_choice_config: None,
             };
             let service_spec = Some(ProxyFleetServiceSpec {
                 type_: ProxyFleetServiceType::LoadBalancer,
@@ -567,6 +570,9 @@ mod velocity {
                 ttl_seconds: 300,
                 players_delta_before_exclusion: 15,
                 skip_agent_download: false,
+                use_optimal_choice: false,
+                optimal_choice_region: None,
+                optimal_choice_config: None,
             };
             let service_spec = Some(ProxyFleetServiceSpec {
                 type_: ProxyFleetServiceType::LoadBalancer,

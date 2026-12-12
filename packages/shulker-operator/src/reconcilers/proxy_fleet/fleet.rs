@@ -27,6 +27,7 @@ use kube::ResourceExt;
 use lazy_static::lazy_static;
 use shulker_crds::schemas::ProbeOverrideSpec;
 use shulker_crds::v1alpha1::minecraft_cluster::MinecraftCluster;
+use shulker_crds::v1alpha1::proxy_fleet::ProxyFleetTemplateSpec;
 use shulker_crds::v1alpha1::proxy_fleet::ProxyFleetTemplateVersion;
 use url::Url;
 
@@ -66,6 +67,23 @@ lazy_static! {
         }),
         ..SecurityContext::default()
     };
+}
+
+fn optimal_choice_region(
+    spec: &ProxyFleetTemplateSpec,
+    cluster: &MinecraftCluster,
+) -> Option<String> {
+    spec.config
+        .optimal_choice_region
+        .clone()
+        .filter(|region| !region.is_empty())
+        .or_else(|| {
+            cluster
+                .spec
+                .optimal_choice_region
+                .clone()
+                .filter(|region| !region.is_empty())
+        })
 }
 
 pub struct FleetBuilder {
@@ -496,6 +514,28 @@ impl<'a> FleetBuilder {
             },
         ];
 
+        if spec.config.use_optimal_choice {
+            env.push(EnvVar {
+                name: "SHULKER_USE_OPTIMAL_CHOICE".to_string(),
+                value: Some("true".to_string()),
+                ..EnvVar::default()
+            });
+        }
+        if let Some(config) = spec.config.optimal_choice_config.as_ref() {
+            env.push(EnvVar {
+                name: "SHULKER_OC_CONFIG".to_string(),
+                value: Some(config.clone()),
+                ..EnvVar::default()
+            });
+        }
+        if let Some(region) = optimal_choice_region(spec, context.cluster) {
+            env.push(EnvVar {
+                name: "SHULKER_OC_REGION".to_string(),
+                value: Some(region),
+                ..EnvVar::default()
+            });
+        }
+
         if let Some(network_admins) = context.cluster.spec.network_admins.as_ref() {
             env.push(EnvVar {
                 name: "SHULKER_NETWORK_ADMINS".to_string(),
@@ -749,6 +789,30 @@ mod tests {
         },
         resources::resourceref_resolver::ResourceRefResolver,
     };
+
+    #[test]
+    fn optimal_choice_region_uses_proxy_fleet_then_cluster() {
+        let mut cluster = TEST_CLUSTER.clone();
+        cluster.spec.optimal_choice_region = Some("cluster".to_string());
+        let mut fleet = TEST_PROXY_FLEET.clone();
+
+        assert_eq!(
+            super::optimal_choice_region(&fleet.spec.template.spec, &cluster).as_deref(),
+            Some("cluster")
+        );
+
+        fleet.spec.template.spec.config.optimal_choice_region = Some("".to_string());
+        assert_eq!(
+            super::optimal_choice_region(&fleet.spec.template.spec, &cluster).as_deref(),
+            Some("cluster")
+        );
+
+        fleet.spec.template.spec.config.optimal_choice_region = Some("proxy".to_string());
+        assert_eq!(
+            super::optimal_choice_region(&fleet.spec.template.spec, &cluster).as_deref(),
+            Some("proxy")
+        );
+    }
 
     #[test]
     fn name_contains_fleet_name() {

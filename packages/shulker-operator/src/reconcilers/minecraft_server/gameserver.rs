@@ -19,6 +19,7 @@ use kube::Client;
 use kube::ResourceExt;
 use lazy_static::lazy_static;
 use shulker_crds::v1alpha1::minecraft_cluster::MinecraftCluster;
+use shulker_crds::v1alpha1::minecraft_server::MinecraftServerSpec;
 use shulker_crds::v1alpha1::minecraft_server::MinecraftServerVersion;
 use shulker_crds::v1alpha1::minecraft_server_fleet::MinecraftServerFleet;
 use shulker_kube_utils::reconcilers::BuilderReconcilerError;
@@ -75,6 +76,23 @@ lazy_static! {
         }),
         ..SecurityContext::default()
     };
+}
+
+fn filled(value: &Option<String>) -> Option<String> {
+    value.clone().filter(|item| !item.is_empty())
+}
+
+fn optimal_choice_region(
+    spec: &MinecraftServerSpec,
+    cluster: &MinecraftCluster,
+    owning_fleet: Option<&MinecraftServerFleet>,
+) -> Option<String> {
+    filled(&spec.config.optimal_choice_region)
+        .or_else(|| {
+            owning_fleet
+                .and_then(|fleet| filled(&fleet.spec.template.spec.config.optimal_choice_region))
+        })
+        .or_else(|| filled(&cluster.spec.optimal_choice_region))
 }
 
 pub struct GameServerBuilder {
@@ -587,6 +605,35 @@ impl<'a> GameServerBuilder {
             },
         ];
 
+        if spec.config.use_optimal_choice {
+            env.push(EnvVar {
+                name: "SHULKER_USE_OPTIMAL_CHOICE".to_string(),
+                value: Some("true".to_string()),
+                ..EnvVar::default()
+            });
+        }
+        if let Some(group) = spec.config.optimal_choice_group.as_ref() {
+            env.push(EnvVar {
+                name: "SHULKER_OC_GROUP".to_string(),
+                value: Some(group.clone()),
+                ..EnvVar::default()
+            });
+        }
+        if let Some(region) = optimal_choice_region(spec, context.cluster, context.owning_fleet) {
+            env.push(EnvVar {
+                name: "SHULKER_OC_REGION".to_string(),
+                value: Some(region),
+                ..EnvVar::default()
+            });
+        }
+        if let Some(config) = spec.config.optimal_choice_config.as_ref() {
+            env.push(EnvVar {
+                name: "SHULKER_OC_CONFIG".to_string(),
+                value: Some(config.clone()),
+                ..EnvVar::default()
+            });
+        }
+
         if let Some(redis_ref_credentials_secret_name) = redis_ref.credentials_secret_name.as_ref()
         {
             env.append(&mut vec![
@@ -723,7 +770,7 @@ impl<'a> GameServerBuilder {
 mod tests {
     use google_agones_crds::v1::game_server::GameServerHealthSpec;
     use k8s_openapi::api::core::v1::{
-        ContainerPort, EmptyDirVolumeSource, LocalObjectReference, Volume, VolumeMount,
+        ContainerPort, EmptyDirVolumeSource, EnvVar, LocalObjectReference, Volume, VolumeMount,
     };
     use shulker_crds::{
         resourceref::ResourceRefSpec, schemas::ImageOverrideSpec,
@@ -737,11 +784,43 @@ mod tests {
         reconcilers::{
             minecraft_cluster::fixtures::TEST_CLUSTER,
             minecraft_server::fixtures::{create_client_mock, TEST_SERVER},
+            minecraft_server_fleet::fixtures::TEST_SERVER_FLEET,
         },
         resources::resourceref_resolver::ResourceRefResolver,
     };
 
     use super::GameServerBuilder;
+
+    #[test]
+    fn optimal_choice_region_uses_server_then_fleet_then_cluster() {
+        let mut cluster = TEST_CLUSTER.clone();
+        cluster.spec.optimal_choice_region = Some("cluster".to_string());
+        let mut fleet = TEST_SERVER_FLEET.clone();
+        let mut server = TEST_SERVER.clone();
+
+        assert_eq!(
+            super::optimal_choice_region(&server.spec, &cluster, None).as_deref(),
+            Some("cluster")
+        );
+
+        fleet.spec.template.spec.config.optimal_choice_region = Some("fleet".to_string());
+        assert_eq!(
+            super::optimal_choice_region(&server.spec, &cluster, Some(&fleet)).as_deref(),
+            Some("fleet")
+        );
+
+        server.spec.config.optimal_choice_region = Some("".to_string());
+        assert_eq!(
+            super::optimal_choice_region(&server.spec, &cluster, Some(&fleet)).as_deref(),
+            Some("fleet")
+        );
+
+        server.spec.config.optimal_choice_region = Some("server".to_string());
+        assert_eq!(
+            super::optimal_choice_region(&server.spec, &cluster, Some(&fleet)).as_deref(),
+            Some("server")
+        );
+    }
 
     #[test]
     fn name_contains_server_name() {

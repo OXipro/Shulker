@@ -54,7 +54,11 @@ lazy_static! {
                 proxy_forwarding_mode: MinecraftServerConfigurationProxyForwardingMode::Velocity,
                 lifecycle_strategy:
                     MinecraftServerConfigurationLifecycleStrategy::AllocateWhenNotEmpty,
-                skip_agent_download: false
+                skip_agent_download: false,
+                use_optimal_choice: false,
+                optimal_choice_group: None,
+                optimal_choice_region: None,
+                optimal_choice_config: None,
             },
             pod_overrides: Some(MinecraftServerPodOverridesSpec {
                 image: None,
