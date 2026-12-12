@@ -306,6 +306,14 @@ spec:
                             description: Overrides the `MinecraftCluster`'s online-mode for this `ProxyFleet`. Leave unset to inherit the cluster's default (itself defaulting to `true`)
                             nullable: true
                             type: boolean
+                          optimalChoiceConfig:
+                            description: Optional path, inside the proxy container, of the Optimal Choice config file.
+                            nullable: true
+                            type: string
+                          optimalChoiceRegion:
+                            description: Optimal Choice region for this proxy fleet. Overrides the cluster `optimalChoiceRegion`.
+                            nullable: true
+                            type: string
                           patches:
                             description: List of optional references to patch archives to download and extract at the root of the proxy. Gzippied tarballs only
                             items:
@@ -404,6 +412,10 @@ spec:
                             format: uint32
                             minimum: 0.0
                             type: integer
+                          useOptimalChoice:
+                            default: false
+                            description: Load Optimal Choice inside the proxy agent.
+                            type: boolean
                         type: object
                       podOverrides:
                         description: Overrides for values to be injected in the created `Pod` of this `ProxyFleet`

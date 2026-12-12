@@ -138,6 +138,23 @@ pub struct MinecraftServerConfigurationSpec {
     /// plugin bundled
     #[schemars(default = "MinecraftServerConfigurationSpec::default_skip_agent_download")]
     pub skip_agent_download: bool,
+
+    /// Load Optimal Choice inside the server agent.
+    #[serde(default)]
+    pub use_optimal_choice: bool,
+
+    /// Optimal Choice group this server belongs to. The agent reports it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub optimal_choice_group: Option<String>,
+
+    /// Optimal Choice region for this server. Overrides the owning
+    /// fleet template, which overrides the cluster `optimalChoiceRegion`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub optimal_choice_region: Option<String>,
+
+    /// Optional path, inside the server container, of the Optimal Choice config file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub optimal_choice_config: Option<String>,
 }
 
 #[cfg(not(tarpaulin_include))]

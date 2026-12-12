@@ -23,10 +23,10 @@ import io.fabric8.kubernetes.model.annotation.Version
 @JsonPropertyOrder("apiVersion", "kind", "metadata", "spec", "status")
 class AgonesV1Fleet : CustomResource<AgonesV1Fleet.Spec, AgonesV1Fleet.Status>(), Namespaced {
     companion object {
-        const val GROUP = "agones.dev"
-        const val VERSION = "v1"
-        const val KIND = "Fleet"
-        const val PLURAL = "fleets"
+        const val GROUP = AgonesResources.GROUP
+        const val VERSION = AgonesResources.VERSION
+        const val KIND = AgonesResources.FLEET_KIND
+        const val PLURAL = AgonesResources.FLEET_PLURAL
     }
 
     @JsonDeserialize(using = JsonDeserializer.None::class)

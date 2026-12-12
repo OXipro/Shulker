@@ -17,6 +17,7 @@ lazy_static! {
             online_mode: None,
             network_admins: None,
             redis: None,
+            optimal_choice_region: None,
             external_servers: Some(vec![MinecraftClusterExternalServerSpec {
                 name: "my-external-server".to_string(),
                 address: "127.0.0.1:25565".to_string(),

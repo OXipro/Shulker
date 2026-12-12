@@ -15,4 +15,6 @@ spec:
       version:
         channel: Paper
         name: "1.21.4"
-      config: {}
+      config:
+        useOptimalChoice: false
+        optimalChoiceGroup: hub

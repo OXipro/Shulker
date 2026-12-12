@@ -23,6 +23,17 @@ object Configuration {
      * (`spec.config.maxPlayers`), injected by the operator as SHULKER_SERVER_MAX_PLAYERS.
      * Same value written into server.properties max-players.
      */
+    val USE_OPTIMAL_CHOICE: Boolean =
+        getOptionalStringEnv("SHULKER_USE_OPTIMAL_CHOICE")
+            .map { it.equals("true", ignoreCase = true) }
+            .orElse(false)
+
+    val OPTIMAL_CHOICE_GROUP: Optional<String> = getOptionalStringEnv("SHULKER_OC_GROUP")
+
+    val OPTIMAL_CHOICE_REGION: Optional<String> = getOptionalStringEnv("SHULKER_OC_REGION")
+
+    val OPTIMAL_CHOICE_CONFIG: Optional<String> = getOptionalStringEnv("SHULKER_OC_CONFIG")
+
     val MAX_PLAYERS: Int =
         getOptionalStringEnv("SHULKER_SERVER_MAX_PLAYERS")
             .map { it.toInt() }

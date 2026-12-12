@@ -1,5 +1,6 @@
 ---
 source: packages/shulker-operator/src/reconcilers/minecraft_server_fleet/fleet.rs
+assertion_line: 209
 expression: fleet
 ---
 apiVersion: agones.dev/v1
@@ -86,6 +87,10 @@ spec:
                     secretKeyRef:
                       key: key
                       name: my-cluster-forwarding-secret
+                - name: CFG_RCON_PASSWORD
+                  value: shulker-internal-rcon
+                - name: RCON_PASSWORD
+                  value: shulker-internal-rcon
                 - name: MEMORY
                   value: ""
                 - name: JVM_XX_OPTS

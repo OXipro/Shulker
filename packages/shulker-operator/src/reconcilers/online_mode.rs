@@ -63,6 +63,7 @@ mod tests {
                 network_admins: None,
                 redis: None,
                 external_servers: None,
+                optimal_choice_region: None,
             },
         );
 
