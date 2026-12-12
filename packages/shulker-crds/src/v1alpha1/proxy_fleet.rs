@@ -146,6 +146,19 @@ pub struct ProxyFleetTemplateConfigurationSpec {
     /// plugin bundled
     #[schemars(default = "ProxyFleetTemplateConfigurationSpec::default_skip_agent_download")]
     pub skip_agent_download: bool,
+
+    /// Load Optimal Choice inside the proxy agent.
+    #[serde(default)]
+    pub use_optimal_choice: bool,
+
+    /// Optimal Choice region for this proxy fleet. Overrides the
+    /// cluster `optimalChoiceRegion`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub optimal_choice_region: Option<String>,
+
+    /// Optional path, inside the proxy container, of the Optimal Choice config file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub optimal_choice_config: Option<String>,
 }
 
 #[cfg(not(tarpaulin_include))]

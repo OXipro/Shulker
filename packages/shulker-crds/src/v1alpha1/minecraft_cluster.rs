@@ -29,6 +29,12 @@ pub struct MinecraftClusterSpec {
     /// that are not managed by Shulker
     #[serde(skip_serializing_if = "Option::is_none")]
     pub external_servers: Option<Vec<MinecraftClusterExternalServerSpec>>,
+
+    /// Optimal Choice region of this cluster. A `MinecraftServer`, a
+    /// `MinecraftServerFleet` template, or a `ProxyFleet` template
+    /// overrides it by setting `config.optimalChoiceRegion`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub optimal_choice_region: Option<String>,
 }
 
 #[derive(Deserialize, Serialize, Clone, Debug, Default, JsonSchema)]

@@ -295,6 +295,18 @@ spec:
                             format: uint32
                             minimum: 0.0
                             type: integer
+                          optimalChoiceConfig:
+                            description: Optional path, inside the server container, of the Optimal Choice config file.
+                            nullable: true
+                            type: string
+                          optimalChoiceGroup:
+                            description: Optimal Choice group this server belongs to. The agent reports it.
+                            nullable: true
+                            type: string
+                          optimalChoiceRegion:
+                            description: Optimal Choice region for this server. Overrides the owning fleet template, which overrides the cluster `optimalChoiceRegion`.
+                            nullable: true
+                            type: string
                           patches:
                             description: List of optional references to patch archives to download and extract at the root of the server. Gzippied tarballs only
                             items:
@@ -385,6 +397,10 @@ spec:
                           skipAgentDownload:
                             default: false
                             description: Whether to skip downloading the agent plugin on Pod startup. It way be useful if you are already building your own image with the agent plugin bundled
+                            type: boolean
+                          useOptimalChoice:
+                            default: false
+                            description: Load Optimal Choice inside the server agent.
                             type: boolean
                           world:
                             description: Reference to a world to download and extract. Gzipped tarball only
