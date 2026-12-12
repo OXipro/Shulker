@@ -18,6 +18,16 @@ object Configuration {
         getOptionalStringEnv("SHULKER_PROXY_PREFERRED_RECONNECT_ADDRESS")
             .map { str -> addressFromHostString(str) }
 
+    val USE_OPTIMAL_CHOICE: Boolean =
+        getOptionalStringEnv("SHULKER_USE_OPTIMAL_CHOICE")
+            .map { it.equals("true", ignoreCase = true) }
+            .orElse(false)
+
+    val OPTIMAL_CHOICE_CONFIG: Optional<String> = getOptionalStringEnv("SHULKER_OC_CONFIG")
+
+    val OPTIMAL_CHOICE_REGION: Optional<String> =
+        getOptionalStringEnv("SHULKER_OC_REGION").filter { it.isNotBlank() }
+
     val NETWORK_ADMINS: List<UUID> =
         getOptionalStringEnv("SHULKER_NETWORK_ADMINS")
             .map {

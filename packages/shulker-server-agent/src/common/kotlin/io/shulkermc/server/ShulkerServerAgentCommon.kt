@@ -4,6 +4,7 @@ import io.shulkermc.cluster.api.ShulkerClusterAPIImpl
 import io.shulkermc.cluster.api.adapters.cache.CacheAdapter
 import io.shulkermc.server.api.ShulkerServerAPIImpl
 import io.shulkermc.server.services.PlayerMovementService
+import io.shulkermc.server.optimalchoice.OptimalChoiceBootstrap
 import io.shulkermc.server.tasks.HealthcheckTask
 import java.lang.Exception
 import java.util.concurrent.TimeUnit
@@ -27,6 +28,9 @@ class ShulkerServerAgentCommon(val serverInterface: ServerInterface, val logger:
     // Tasks
     private lateinit var healthcheckTask: ServerInterface.ScheduledTask
     private var summonTimeoutTask: ServerInterface.ScheduledTask? = null
+    var optimalChoice: OptimalChoiceBootstrap? = null
+        private set
+    private var optimalChoiceReport: ServerInterface.ScheduledTask? = null
 
     fun onServerInitialization() {
         try {
@@ -53,6 +57,12 @@ class ShulkerServerAgentCommon(val serverInterface: ServerInterface, val logger:
 
             this.registerSelfInCache()
             this.cluster.agonesGateway.setReady()
+            if (Configuration.USE_OPTIMAL_CHOICE) {
+                val bootstrap = OptimalChoiceBootstrap(this.cluster) { this.serverInterface.getPlayerCount() }
+                this.optimalChoice = bootstrap
+                this.optimalChoiceReport = this.serverInterface.scheduleRepeatingTask(0L, 5L, TimeUnit.SECONDS, bootstrap::report)
+                this.logger.info("Optimal Choice loaded")
+            }
         } catch (
             @Suppress("TooGenericExceptionCaught") e: Exception,
         ) {
@@ -66,6 +76,15 @@ class ShulkerServerAgentCommon(val serverInterface: ServerInterface, val logger:
     }
 
     fun shutdown() {
+        try {
+            this.optimalChoiceReport?.cancel()
+            this.optimalChoice?.drain()
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception,
+        ) {
+            this.logger.log(Level.WARNING, "Failed to drain Optimal Choice", e)
+        }
+
         try {
             if (this::cluster.isInitialized) {
                 this.cluster.cache.updateServerAcceptingPlayers(this.cluster.selfReference.name, false)

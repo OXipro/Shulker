@@ -10,8 +10,10 @@ import io.shulkermc.proxy.handlers.TeleportPlayerOnServerHandler
 import io.shulkermc.proxy.services.PlayerMovementService
 import io.shulkermc.proxy.services.ProxyLifecycleService
 import io.shulkermc.proxy.services.ServerDirectoryService
+import io.shulkermc.proxy.optimalchoice.OptimalChoiceBootstrap
 import io.shulkermc.proxy.tasks.HealthcheckTask
 import io.shulkermc.proxy.tasks.LostProxyPurgeTask
+
 import java.lang.Exception
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -27,6 +29,9 @@ class ShulkerProxyAgentCommon(val proxyInterface: ProxyInterface, val logger: Lo
     lateinit var serverDirectoryService: ServerDirectoryService
     lateinit var playerMovementService: PlayerMovementService
     lateinit var proxyLifecycleService: ProxyLifecycleService
+
+    var optimalChoice: OptimalChoiceBootstrap? = null
+        private set
 
     // Tasks
     private lateinit var healthcheckTask: ProxyInterface.ScheduledTask
@@ -65,6 +70,11 @@ class ShulkerProxyAgentCommon(val proxyInterface: ProxyInterface, val logger: Lo
                 acceptingPlayers = true,
             )
             this.cluster.agonesGateway.setReady()
+
+            if (Configuration.USE_OPTIMAL_CHOICE) {
+                this.optimalChoice = OptimalChoiceBootstrap(this.cluster)
+                this.logger.info("Optimal Choice loaded")
+            }
 
             this.logger.info("Proxy is ready")
         } catch (

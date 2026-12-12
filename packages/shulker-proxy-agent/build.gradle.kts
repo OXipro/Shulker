@@ -6,6 +6,9 @@ dependencies {
     // Shulker
     commonImplementation(project(":packages:shulker-proxy-api"))
     commonImplementation(project(":packages:shulker-cluster-api-impl"))
+    commonImplementation("com.oxipro.optimalchoice:oc-api:1.0")
+    commonImplementation("com.oxipro.optimalchoice:oc-core:1.0")
+    commonImplementation("com.oxipro.optimalchoice:oc-redis:1.0")
 
     // Kubernetes watches (server directory, drain, LB address)
     commonImplementation(libs.kubernetes.client)
