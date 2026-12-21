@@ -56,6 +56,12 @@ operator:
 
   volumeMounts: []
 
+  # Optional. When configMap is set, the operator injects this ConfigMap into
+  # init-fs and managed server/proxy containers.
+  caBundle:
+    configMap: ""
+    key: ca-certificates.crt
+
   podAnnotations: {}
 
   nodeSelector:

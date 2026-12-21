@@ -48,6 +48,14 @@ spec:
               value: {{ .Values.operator.agones.allocator.host }}
             - name: AGONES_ALLOCATOR_GRPC_PORT
               value: {{ quote .Values.operator.agones.allocator.grpcPort }}
+            {{- if .Values.operator.caBundle.configMap }}
+            - name: SHULKER_CA_BUNDLE_CONFIGMAP
+              value: {{ .Values.operator.caBundle.configMap | quote }}
+            - name: SHULKER_CA_BUNDLE_KEY
+              value: {{ .Values.operator.caBundle.key | default "ca-certificates.crt" | quote }}
+            - name: SSL_CERT_FILE
+              value: {{ printf "/trust/%s" (.Values.operator.caBundle.key | default "ca-certificates.crt") | quote }}
+            {{- end }}
             {{- with .Values.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -87,19 +95,21 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
 
-          {{- if .Values.operator.agones.allocator.mtlsSecretName }}
+          {{- if or .Values.operator.agones.allocator.mtlsSecretName .Values.operator.caBundle.configMap .Values.operator.volumeMounts }}
           volumeMounts:
+            {{- if .Values.operator.agones.allocator.mtlsSecretName }}
             - name: agones-allocator-client-tls
               readOnly: true
               mountPath: "/mnt/shulker/agones-allocator-client-tls"
+            {{- end }}
+            {{- if .Values.operator.caBundle.configMap }}
+            - name: shulker-ca-bundle
+              mountPath: /trust
+              readOnly: true
+            {{- end }}
             {{- with .Values.operator.volumeMounts }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
-          {{- else }}
-          {{- with .Values.operator.volumeMounts }}
-          volumeMounts:
-            {{- toYaml . | nindent 12 }}
-          {{- end }}
           {{- end }}
 
           {{- with .Values.operator.containerSecurityContext }}
@@ -127,18 +137,20 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
 
-      {{- if .Values.operator.agones.allocator.mtlsSecretName }}
+      {{- if or .Values.operator.agones.allocator.mtlsSecretName .Values.operator.caBundle.configMap .Values.operator.volumes }}
       volumes:
+        {{- if .Values.operator.agones.allocator.mtlsSecretName }}
         - name: agones-allocator-client-tls
           secret:
             secretName: allocator-client.default
+        {{- end }}
+        {{- if .Values.operator.caBundle.configMap }}
+        - name: shulker-ca-bundle
+          configMap:
+            name: {{ .Values.operator.caBundle.configMap | quote }}
+        {{- end }}
         {{- with .Values.operator.volumes }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
-      {{- else }}
-      {{- with .Values.operator.volumes }}
-      volumes:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
       {{- end }}
 
