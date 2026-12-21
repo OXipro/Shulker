@@ -12,10 +12,12 @@ import java.util.logging.Logger
 import kotlin.system.exitProcess
 
 @Suppress("unused")
-class ShulkerServerAgentMinestom(
-    private val logger: Logger,
-    serverInterface: ServerInterfaceMinestom = ServerInterfaceMinestom(),
-) {
+class ShulkerServerAgentMinestom
+    @JvmOverloads
+    constructor(
+        private val logger: Logger,
+        serverInterface: ServerInterfaceMinestom = ServerInterfaceMinestom(),
+    ) {
     companion object {
         @Suppress("ktlint:standard:property-naming")
         private var INSTANCE: ShulkerServerAgentMinestom? = null
