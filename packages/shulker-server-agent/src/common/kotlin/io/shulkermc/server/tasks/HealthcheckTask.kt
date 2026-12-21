@@ -3,6 +3,7 @@ package io.shulkermc.server.tasks
 import io.shulkermc.server.ServerInterface
 import io.shulkermc.server.ShulkerServerAgentCommon
 import java.util.concurrent.TimeUnit
+import java.util.logging.Level
 
 class HealthcheckTask(private val agent: ShulkerServerAgentCommon) : Runnable {
     companion object {
@@ -19,6 +20,20 @@ class HealthcheckTask(private val agent: ShulkerServerAgentCommon) : Runnable {
     }
 
     override fun run() {
-        this.agent.cluster.agonesGateway.sendHealthcheck()
+        try {
+            this.agent.cluster.agonesGateway.sendHealthcheck()
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception,
+        ) {
+            this.agent.logger.log(Level.WARNING, "Failed to send Agones healthcheck", e)
+        }
+
+        try {
+            this.agent.refreshCachePresence()
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception,
+        ) {
+            this.agent.logger.log(Level.WARNING, "Failed to refresh server presence in Redis", e)
+        }
     }
 }

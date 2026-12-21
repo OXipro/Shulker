@@ -3,8 +3,8 @@ package io.shulkermc.server
 import io.shulkermc.cluster.api.ShulkerClusterAPIImpl
 import io.shulkermc.cluster.api.adapters.cache.CacheAdapter
 import io.shulkermc.server.api.ShulkerServerAPIImpl
-import io.shulkermc.server.services.PlayerMovementService
 import io.shulkermc.server.optimalchoice.OptimalChoiceBootstrap
+import io.shulkermc.server.services.PlayerMovementService
 import io.shulkermc.server.tasks.HealthcheckTask
 import java.lang.Exception
 import java.util.concurrent.TimeUnit
@@ -32,7 +32,7 @@ class ShulkerServerAgentCommon(val serverInterface: ServerInterface, val logger:
         private set
     private var optimalChoiceReport: ServerInterface.ScheduledTask? = null
 
-    fun onServerInitialization() {
+    fun onServerInitialization(startOptimalChoice: Boolean = Configuration.USE_OPTIMAL_CHOICE) {
         try {
             this.cluster = ShulkerClusterAPIImpl(this.logger)
             this.api = ShulkerServerAPIImpl(this)
@@ -57,10 +57,23 @@ class ShulkerServerAgentCommon(val serverInterface: ServerInterface, val logger:
 
             this.registerSelfInCache()
             this.cluster.agonesGateway.setReady()
-            if (Configuration.USE_OPTIMAL_CHOICE) {
-                val bootstrap = OptimalChoiceBootstrap(this.cluster) { this.serverInterface.getPlayerCount() }
+            if (startOptimalChoice) {
+                val bootstrap =
+                    OptimalChoiceBootstrap(
+                        this.cluster,
+                        this.selfTags(),
+                        { this.serverInterface.getPlayerCount() },
+                        this.logger,
+                    )
+                bootstrap.start()
                 this.optimalChoice = bootstrap
-                this.optimalChoiceReport = this.serverInterface.scheduleRepeatingTask(0L, 5L, TimeUnit.SECONDS, bootstrap::report)
+                this.optimalChoiceReport =
+                    this.serverInterface.scheduleRepeatingTask(
+                        0L,
+                        bootstrap.heartbeatSeconds.toLong(),
+                        TimeUnit.SECONDS,
+                        bootstrap::report,
+                    )
                 this.logger.info("Optimal Choice loaded")
             }
         } catch (
@@ -71,23 +84,45 @@ class ShulkerServerAgentCommon(val serverInterface: ServerInterface, val logger:
         }
     }
 
-    fun onServerShutdown() {
-        this.shutdown()
-    }
-
-    fun shutdown() {
+    fun drain() {
         try {
             this.optimalChoiceReport?.cancel()
+            this.optimalChoiceReport = null
             this.optimalChoice?.drain()
         } catch (
             @Suppress("TooGenericExceptionCaught") e: Exception,
         ) {
             this.logger.log(Level.WARNING, "Failed to drain Optimal Choice", e)
         }
-
         try {
             if (this::cluster.isInitialized) {
                 this.cluster.cache.updateServerAcceptingPlayers(this.cluster.selfReference.name, false)
+            }
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception,
+        ) {
+            this.logger.log(Level.WARNING, "Failed to mark server as not accepting players", e)
+        }
+    }
+
+    fun onServerShutdown() {
+        this.shutdown()
+    }
+
+    fun shutdown() {
+        this.drain()
+
+        try {
+            this.optimalChoice?.close()
+            this.optimalChoice = null
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception,
+        ) {
+            this.logger.log(Level.WARNING, "Failed to close Optimal Choice", e)
+        }
+
+        try {
+            if (this::cluster.isInitialized) {
                 this.cluster.cache.unregisterServer(this.cluster.selfReference.name)
             }
         } catch (
@@ -113,14 +148,17 @@ class ShulkerServerAgentCommon(val serverInterface: ServerInterface, val logger:
         }
     }
 
+    private fun selfTags(): List<String> {
+        return this.cluster.selfGameServer.objectMeta.annotationsMap[SERVER_TAGS_ANNOTATION]
+            ?.split(",")
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?: emptyList()
+    }
+
     private fun registerSelfInCache() {
         val objectMeta = this.cluster.selfGameServer.objectMeta
-        val tags =
-            objectMeta.annotationsMap[SERVER_TAGS_ANNOTATION]
-                ?.split(",")
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                ?: emptyList()
+        val tags = this.selfTags()
         val fleetName =
             this.cluster.owningFleetReference
                 .map { it.name }
@@ -136,6 +174,17 @@ class ShulkerServerAgentCommon(val serverInterface: ServerInterface, val logger:
             source = CacheAdapter.SOURCE_MANAGED,
         )
         this.logger.info("Registered server '${this.cluster.selfReference.name}' in cluster cache")
+    }
+
+    fun refreshCachePresence() {
+        if (!this::cluster.isInitialized) {
+            return
+        }
+        val name = this.cluster.selfReference.name
+        if (this.cluster.cache.getServer(name).isEmpty) {
+            this.registerSelfInCache()
+        }
+        this.cluster.cache.heartbeatServer(name)
     }
 
     private fun createSummonTimeoutTask() =

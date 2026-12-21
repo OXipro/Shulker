@@ -94,8 +94,19 @@ class RedisPubSubAdapter(private val instanceIdentity: String, private val jedis
 
     override fun onTeleportPlayerOnServer(callback: (playerId: UUID, serverName: String) -> Unit) {
         this.subscribe(TELEPORT_CHANNEL) { message ->
-            val (playerId, serverName) = message.split(":")
-            callback(UUID.fromString(playerId), serverName)
+            val parts = message.split(":", limit = 2)
+            if (parts.size != 2) {
+                return@subscribe
+            }
+            val playerId =
+                try {
+                    UUID.fromString(parts[0])
+                } catch (
+                    _: IllegalArgumentException,
+                ) {
+                    return@subscribe
+                }
+            callback(playerId, parts[1])
         }
     }
 

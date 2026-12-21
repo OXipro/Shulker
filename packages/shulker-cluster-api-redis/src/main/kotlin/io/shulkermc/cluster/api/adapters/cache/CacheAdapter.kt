@@ -81,6 +81,25 @@ interface CacheAdapter {
 
     fun listExternalDynamicServers(): List<RegisteredServer>
 
+    /**
+     * Refreshes [name]'s presence and Redis TTL. No-op when the info hash is missing.
+     */
+    fun heartbeatServer(name: String)
+
+    /**
+     * Drops server index entries whose info hash is gone, and managed servers that
+     * are no longer in [liveManagedNames] when they have no fresh heartbeat.
+     * [liveManagedNames] are GameServers this proxy currently treats as Ready.
+     */
+    fun purgeStaleServers(liveManagedNames: Set<String>): List<String>
+
+    /**
+     * Drops proxy index entries whose info hash is already gone.
+     */
+    fun purgeProxiesWithoutInfo(): List<String>
+
+    fun tryLockLostServersPurgeTask(ownerProxyName: String): Optional<Lock>
+
     // Players
 
     fun listPlayersInServer(serverName: String): List<UUID>

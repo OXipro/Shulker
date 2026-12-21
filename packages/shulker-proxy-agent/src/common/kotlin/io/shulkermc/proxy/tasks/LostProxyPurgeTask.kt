@@ -28,6 +28,9 @@ class LostProxyPurgeTask(private val agent: ShulkerProxyAgentCommon) : Runnable 
 
             maybeLock.ifPresent { lock ->
                 lock.use { _ ->
+                    this.agent.cluster.cache.purgeProxiesWithoutInfo().forEach { name ->
+                        this.agent.logger.info("Unregistered proxy $name with an expired Redis entry")
+                    }
                     this.agent.cluster.cache.listRegisteredProxies()
                         .filter {
                             System.currentTimeMillis() - it.lastSeenAt.toEpochMilli() > PROXY_LOST_MILLIS_THRESHOLD

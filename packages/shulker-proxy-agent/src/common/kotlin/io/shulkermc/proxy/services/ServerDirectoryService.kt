@@ -26,6 +26,9 @@ class ServerDirectoryService(
     /** Names of servers coming from K8s GameServers or the CR ConfigMap. They always win over Redis. */
     private val authoritativeServers = ConcurrentHashMap.newKeySet<String>()
 
+    /** Ready fleet GameServers currently registered in the proxy directory. */
+    private val readyManaged = ConcurrentHashMap.newKeySet<String>()
+
     private var externalServers: Optional<Map<String, FileSystemAdapter.ExternalServer>> = Optional.empty()
 
     init {
@@ -59,8 +62,14 @@ class ServerDirectoryService(
 
     fun getServersByTag(tag: String): Set<String> = this.serversByTag.getOrDefault(tag, setOf())
 
+    fun liveManagedNames(): Set<String> = HashSet(this.readyManaged)
+
     private fun registerManagedServer(minecraftServer: AgonesV1GameServer) {
+        val name = minecraftServer.metadata.name
         if (minecraftServer.status == null || !minecraftServer.status.isReady()) {
+            if (this.readyManaged.remove(name)) {
+                this.unregisterServer(name)
+            }
             return
         }
 
@@ -79,6 +88,7 @@ class ServerDirectoryService(
             )
 
         this.authoritativeServers.add(minecraftServer.metadata.name)
+        this.readyManaged.add(minecraftServer.metadata.name)
         // Capacity is published by the server agent from SHULKER_SERVER_MAX_PLAYERS (fleet/server config).
         this.registerServer(
             name = minecraftServer.metadata.name,
@@ -134,6 +144,7 @@ class ServerDirectoryService(
 
     private fun unregisterServer(name: String) {
         this.authoritativeServers.remove(name)
+        this.readyManaged.remove(name)
 
         val removedFromProxy = this.agent.proxyInterface.unregisterServer(name)
         val tags = this.tagsByServer.remove(name)

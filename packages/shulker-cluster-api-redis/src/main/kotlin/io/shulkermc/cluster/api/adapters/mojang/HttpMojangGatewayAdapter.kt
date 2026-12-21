@@ -57,4 +57,3 @@ class HttpMojangGatewayAdapter : MojangGatewayAdapter {
         return MojangProfile(uuid, name)
     }
 }
-

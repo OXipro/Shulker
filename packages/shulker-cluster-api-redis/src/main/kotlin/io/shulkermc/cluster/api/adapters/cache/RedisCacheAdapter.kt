@@ -19,12 +19,12 @@ import java.util.UUID
  *
  * ```
  * shulker:proxies                         SET  proxy names
- * shulker:proxies:info:{name}             HASH capacity, lastSeen, acceptingPlayers, fleetName, tags
+ * shulker:proxies:info:{name}             HASH capacity, lastSeen, acceptingPlayers, fleetName, tags (TTL)
  * shulker:proxies:info:{name}:players     SET  player ids currently on this proxy
  * shulker:proxies:by-tag:{tag}            SET  proxy names
  *
  * shulker:servers                         SET  server names
- * shulker:servers:info:{name}             HASH capacity, fleetName, tags, address, source, acceptingPlayers, lastUpdated
+ * shulker:servers:info:{name}             HASH capacity, fleetName, tags, address, source, acceptingPlayers, lastUpdated, lastSeen (TTL)
  * shulker:servers:info:{name}:players     SET  player ids currently on this server
  * shulker:servers:by-tag:{tag}            SET  server names
  * shulker:servers:external-dynamic        SET  dynamically registered external servers
@@ -51,6 +51,9 @@ import java.util.UUID
 class RedisCacheAdapter(private val jedisPool: JedisPool) : CacheAdapter {
     companion object {
         private const val PROXY_LOST_PURGE_LOCK_SECONDS = 15L
+        private const val SERVER_LOST_PURGE_LOCK_SECONDS = 15L
+        const val PROXY_INFO_TTL_SECONDS = 60L
+        const val SERVER_INFO_TTL_SECONDS = 45L
         private const val PLAYER_ID_CACHE_TTL_SECONDS = 60L * 60 * 24 * 14
 
         private const val KEY_PREFIX = "shulker"
@@ -79,6 +82,7 @@ class RedisCacheAdapter(private val jedisPool: JedisPool) : CacheAdapter {
 
         // Locks
         private const val LOCKS_LOST_PROXIES_PURGE_KEY = "$KEY_PREFIX:locks:lost-proxies-purge"
+        private const val LOCKS_LOST_SERVERS_PURGE_KEY = "$KEY_PREFIX:locks:lost-servers-purge"
 
         // Pub/Sub
         const val SERVER_UPDATED_CHANNEL = "$KEY_PREFIX:events:server-updated"
@@ -128,6 +132,7 @@ class RedisCacheAdapter(private val jedisPool: JedisPool) : CacheAdapter {
             )
             previousTags.forEach { tag -> pipeline.srem(PROXIES_BY_TAG_SET_KEY(tag), proxyName) }
             tags.forEach { tag -> pipeline.sadd(PROXIES_BY_TAG_SET_KEY(tag), proxyName) }
+            pipeline.expire(infoKey, PROXY_INFO_TTL_SECONDS)
             pipeline.sync()
         }
     }
@@ -168,7 +173,11 @@ class RedisCacheAdapter(private val jedisPool: JedisPool) : CacheAdapter {
             if (!jedis.sismember(PROXIES_SET_KEY, proxyName)) {
                 return
             }
-            jedis.hset(PROXIES_INFO_HASH_KEY(proxyName), FIELD_LAST_SEEN, System.currentTimeMillis().toString())
+            val infoKey = PROXIES_INFO_HASH_KEY(proxyName)
+            val pipeline = jedis.pipelined()
+            pipeline.hset(infoKey, FIELD_LAST_SEEN, System.currentTimeMillis().toString())
+            pipeline.expire(infoKey, PROXY_INFO_TTL_SECONDS)
+            pipeline.sync()
         }
     }
 
@@ -248,6 +257,7 @@ class RedisCacheAdapter(private val jedisPool: JedisPool) : CacheAdapter {
                     FIELD_ACCEPTING_PLAYERS to effectiveAccepting.toString(),
                     FIELD_SOURCE to source,
                     FIELD_LAST_UPDATED to System.currentTimeMillis().toString(),
+                    FIELD_LAST_SEEN to System.currentTimeMillis().toString(),
                 )
             if (effectiveAddress != null) {
                 fields[FIELD_ADDRESS] = effectiveAddress
@@ -261,6 +271,7 @@ class RedisCacheAdapter(private val jedisPool: JedisPool) : CacheAdapter {
                 pipeline.srem(SERVERS_EXTERNAL_DYNAMIC_SET_KEY, name)
             }
             pipeline.hset(infoKey, fields)
+            pipeline.expire(infoKey, SERVER_INFO_TTL_SECONDS)
             previousTags.forEach { tag -> pipeline.srem(SERVERS_BY_TAG_SET_KEY(tag), name) }
             effectiveTags.forEach { tag -> pipeline.sadd(SERVERS_BY_TAG_SET_KEY(tag), name) }
             pipeline.sync()
@@ -268,6 +279,57 @@ class RedisCacheAdapter(private val jedisPool: JedisPool) : CacheAdapter {
             jedis.publish(SERVER_UPDATED_CHANNEL, name)
         }
     }
+
+    override fun heartbeatServer(name: String) {
+        this.jedisPool.resource.use { jedis ->
+            val infoKey = SERVERS_INFO_HASH_KEY(name)
+            if (!jedis.exists(infoKey)) {
+                return
+            }
+            val now = System.currentTimeMillis().toString()
+            val pipeline = jedis.pipelined()
+            pipeline.hset(
+                infoKey,
+                mapOf(
+                    FIELD_LAST_SEEN to now,
+                    FIELD_LAST_UPDATED to now,
+                ),
+            )
+            pipeline.expire(infoKey, SERVER_INFO_TTL_SECONDS)
+            pipeline.sync()
+        }
+    }
+
+    override fun purgeStaleServers(liveManagedNames: Set<String>): List<String> {
+        val now = System.currentTimeMillis()
+        val stale = mutableListOf<String>()
+        this.jedisPool.resource.use { jedis ->
+            for (name in jedis.smembers(SERVERS_SET_KEY)) {
+                val info = jedis.hgetAll(SERVERS_INFO_HASH_KEY(name))
+                if (shouldDropServer(name, info, now, liveManagedNames)) {
+                    stale.add(name)
+                }
+            }
+        }
+        stale.forEach(this::unregisterServer)
+        return stale
+    }
+
+    override fun purgeProxiesWithoutInfo(): List<String> {
+        val stale = mutableListOf<String>()
+        this.jedisPool.resource.use { jedis ->
+            for (name in jedis.smembers(PROXIES_SET_KEY)) {
+                if (!jedis.exists(PROXIES_INFO_HASH_KEY(name))) {
+                    stale.add(name)
+                }
+            }
+        }
+        stale.forEach(this::unregisterProxy)
+        return stale
+    }
+
+    override fun tryLockLostServersPurgeTask(ownerProxyName: String): Optional<CacheAdapter.Lock> =
+        this.tryLock(ownerProxyName, LOCKS_LOST_SERVERS_PURGE_KEY, SERVER_LOST_PURGE_LOCK_SECONDS)
 
     override fun unregisterServer(serverName: String) {
         this.jedisPool.resource.use { jedis ->
@@ -529,6 +591,23 @@ class RedisCacheAdapter(private val jedisPool: JedisPool) : CacheAdapter {
                 jedis.hget(PROXIES_INFO_HASH_KEY(proxyName), FIELD_CAPACITY)?.toIntOrNull() ?: 0
             }
         }
+    }
+
+    private fun shouldDropServer(
+        name: String,
+        info: Map<String, String>,
+        now: Long,
+        liveManagedNames: Set<String>,
+    ): Boolean {
+        if (info.isEmpty()) {
+            return true
+        }
+        val lastSeen = info[FIELD_LAST_SEEN]?.toLongOrNull()
+        val source = info[FIELD_SOURCE]
+        val managed = source == null || source == CacheAdapter.SOURCE_MANAGED
+        val heartbeatLost = lastSeen != null && now - lastSeen > SERVER_INFO_TTL_SECONDS * 1000
+        val abandoned = lastSeen == null && managed && name !in liveManagedNames
+        return (heartbeatLost && name !in liveManagedNames) || abandoned
     }
 
     // ==================== Builders ====================
