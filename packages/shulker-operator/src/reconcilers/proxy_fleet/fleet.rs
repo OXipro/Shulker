@@ -355,6 +355,17 @@ impl<'a> FleetBuilder {
                     .as_mut()
                     .unwrap()
                     .append(&mut volume_mounts_overrides.clone());
+                // init-fs downloads plugins and patches. It must see the same
+                // extra mounts so HTTPS fetches can trust the internal CA.
+                if let Some(init_containers) = pod_spec.init_containers.as_mut() {
+                    if let Some(init_fs) = init_containers.iter_mut().find(|c| c.name == "init-fs")
+                    {
+                        init_fs
+                            .volume_mounts
+                            .get_or_insert_with(Vec::new)
+                            .append(&mut volume_mounts_overrides.clone());
+                    }
+                }
             }
 
             if let Some(volumes_override) = &pod_overrides.volumes {
@@ -371,6 +382,18 @@ impl<'a> FleetBuilder {
                     .as_mut()
                     .unwrap()
                     .append(&mut ports_overrides.clone());
+            }
+
+            if let Some(env_overrides) = &pod_overrides.env {
+                if let Some(init_containers) = pod_spec.init_containers.as_mut() {
+                    if let Some(init_fs) = init_containers.iter_mut().find(|c| c.name == "init-fs")
+                    {
+                        init_fs
+                            .env
+                            .get_or_insert_with(Vec::new)
+                            .extend(env_overrides.clone());
+                    }
+                }
             }
         }
 
