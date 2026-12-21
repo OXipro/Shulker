@@ -28,6 +28,9 @@ object Configuration {
     val OPTIMAL_CHOICE_REGION: Optional<String> =
         getOptionalStringEnv("SHULKER_OC_REGION").filter { it.isNotBlank() }
 
+    val OPTIMAL_CHOICE_REDIS_PREFIX: Optional<String> =
+        getOptionalStringEnv("SHULKER_OC_REDIS_PREFIX").filter { it.isNotBlank() }
+
     val NETWORK_ADMINS: List<UUID> =
         getOptionalStringEnv("SHULKER_NETWORK_ADMINS")
             .map {

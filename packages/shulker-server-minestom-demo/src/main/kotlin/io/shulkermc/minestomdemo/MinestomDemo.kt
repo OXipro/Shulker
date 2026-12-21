@@ -10,7 +10,9 @@ import java.util.logging.Logger
 object MinestomDemo {
     @JvmStatic
     fun main(args: Array<String>) {
-        ShulkerServerAgentMinestom.init(Logger.getLogger("MinestomDemo"))
+        val agent = ShulkerServerAgentMinestom(Logger.getLogger("MinestomDemo"))
+        agent.initializeRuntime()
+        MinecraftServer.getSchedulerManager().buildShutdownTask(agent::close)
 
         val instanceManager = MinecraftServer.getInstanceManager()
         val instanceContainer = instanceManager.createInstanceContainer()
@@ -25,6 +27,6 @@ object MinestomDemo {
             player.respawnPoint = Pos(0.0, 42.0, 0.0)
         }
 
-        ShulkerServerAgentMinestom.start()
+        agent.startListening()
     }
 }

@@ -161,12 +161,22 @@ class PlayerMovementService(private val agent: ShulkerProxyAgentCommon) {
         originalServerName: String,
     ): ServerPreConnectHookResult {
         if (originalServerName == LOBBY_TAG) {
+            val chosen = this.agent.optimalChoice?.chooseTagged(player.uniqueId, LOBBY_TAG)
+            if (chosen != null && this.agent.proxyInterface.hasServer(chosen)) {
+                return ServerPreConnectHookResult(true, Optional.of(chosen))
+            }
+
             val firstLobbyServer = this.agent.serverDirectoryService.getServersByTag(LOBBY_TAG).firstOrNull()
             if (firstLobbyServer != null) {
                 return ServerPreConnectHookResult(true, Optional.of(firstLobbyServer))
             }
 
             return this.onServerPreConnect(player, LIMBO_TAG)
+        }
+
+        val taggedChoice = this.agent.optimalChoice?.chooseTagged(player.uniqueId, originalServerName)
+        if (taggedChoice != null && this.agent.proxyInterface.hasServer(taggedChoice)) {
+            return ServerPreConnectHookResult(true, Optional.of(taggedChoice))
         }
 
         if (originalServerName == LIMBO_TAG) {

@@ -34,6 +34,8 @@ object Configuration {
 
     val OPTIMAL_CHOICE_CONFIG: Optional<String> = getOptionalStringEnv("SHULKER_OC_CONFIG")
 
+    val OPTIMAL_CHOICE_REDIS_PREFIX: Optional<String> = getOptionalStringEnv("SHULKER_OC_REDIS_PREFIX")
+
     val MAX_PLAYERS: Int =
         getOptionalStringEnv("SHULKER_SERVER_MAX_PLAYERS")
             .map { it.toInt() }

@@ -1,5 +1,7 @@
 package io.shulkermc.server.minestom
 
+import com.oxipro.optimalchoice.api.ChoiceService
+import com.oxipro.optimalchoice.api.ServerIdentity
 import io.shulkermc.server.ShulkerServerAgentCommon
 import io.shulkermc.server.minestom.config.PaperConfiguration
 import io.shulkermc.server.minestom.config.ServerProperties
@@ -10,11 +12,15 @@ import java.util.logging.Logger
 import kotlin.system.exitProcess
 
 @Suppress("unused")
-class ShulkerServerAgentMinestom private constructor(private val logger: Logger) {
+class ShulkerServerAgentMinestom(
+    private val logger: Logger,
+    serverInterface: ServerInterfaceMinestom = ServerInterfaceMinestom(),
+) {
     companion object {
         @Suppress("ktlint:standard:property-naming")
         private var INSTANCE: ShulkerServerAgentMinestom? = null
 
+        @Deprecated("Use an instantiable ShulkerServerAgentMinestom")
         @JvmStatic
         fun init(logger: Logger) {
             if (INSTANCE != null) {
@@ -23,16 +29,17 @@ class ShulkerServerAgentMinestom private constructor(private val logger: Logger)
             }
 
             val instance = ShulkerServerAgentMinestom(logger)
-            instance.onServerInitialization()
-            MinecraftServer.getSchedulerManager().buildShutdownTask(instance::onServerShutdown)
+            instance.initializeRuntime()
+            MinecraftServer.getSchedulerManager().buildShutdownTask(instance::close)
 
             INSTANCE = instance
         }
 
+        @Deprecated("Use an instantiable ShulkerServerAgentMinestom")
         @JvmStatic
         fun start() {
             checkNotNull(INSTANCE) { "Shulker Agent should have been initialized first" }
-            INSTANCE!!.onServerReady()
+            INSTANCE!!.startListening()
         }
     }
 
@@ -40,9 +47,13 @@ class ShulkerServerAgentMinestom private constructor(private val logger: Logger)
     private lateinit var serverProperties: ServerProperties
     private lateinit var paperConfig: PaperConfiguration
 
-    private val agent = ShulkerServerAgentCommon(ServerInterfaceMinestom(), this.logger)
+    val agent = ShulkerServerAgentCommon(serverInterface, this.logger)
 
-    private fun onServerInitialization() {
+    fun choice(): ChoiceService? = agent.optimalChoice?.choice
+
+    fun identity(): ServerIdentity? = agent.optimalChoice?.identity
+
+    fun initializeRuntime() {
         if (System.getenv("EXEC_DIRECTLY") != "true") {
             this.logger.severe("Please set the environment variable EXEC_DIRECTLY to true. It is required so the Minestom server can be shutdown properly.")
             exitProcess(1)
@@ -62,7 +73,7 @@ class ShulkerServerAgentMinestom private constructor(private val logger: Logger)
             BungeeCordProxy.enable()
         }
 
-        this.agent.onServerInitialization()
+        startCluster()
 
         Runtime.getRuntime().addShutdownHook(
             object : Thread() {
@@ -74,12 +85,20 @@ class ShulkerServerAgentMinestom private constructor(private val logger: Logger)
         )
     }
 
-    private fun onServerReady() {
+    fun startCluster() {
+        this.agent.onServerInitialization()
+    }
+
+    fun startListening() {
         this.logger.info("Starting server on address ${this.serverProperties.serverIp}:${this.serverProperties.serverPort}")
         this.server.start(this.serverProperties.serverIp, this.serverProperties.serverPort)
     }
 
-    private fun onServerShutdown() {
+    fun drain() {
+        this.agent.drain()
+    }
+
+    fun close() {
         this.agent.onServerShutdown()
     }
 }

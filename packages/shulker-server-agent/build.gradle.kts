@@ -6,6 +6,7 @@ dependencies {
     commonImplementation("com.oxipro.optimalchoice:oc-api:1.0")
     commonImplementation("com.oxipro.optimalchoice:oc-core:1.0")
     commonImplementation("com.oxipro.optimalchoice:oc-redis:1.0")
+    commonImplementation(libs.snakeyaml)
 
     // Agones
     commonImplementation(project(":packages:google-agones-sdk"))
@@ -20,4 +21,5 @@ setOf("processPaperResources").forEach { taskName ->
 
 tasks.withType(ShadowJar::class.java) {
     relocate("com.google.protobuf", "shulker.protobuf")
+    relocate("redis.clients.jedis", "shulker.jedis")
 }

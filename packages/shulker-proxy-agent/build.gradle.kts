@@ -20,6 +20,17 @@ dependencies {
     commonImplementation(libs.guava)
 }
 
+tasks.withType<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>().configureEach {
+    relocate("com.google.protobuf", "shulker.protobuf")
+    relocate("redis.clients.jedis", "shulker.jedis")
+}
+
+tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("velocityJar") {
+    dependencies {
+        exclude(dependency("com.oxipro.optimalchoice:oc-api:.*"))
+    }
+}
+
 tasks.named("processBungeecordResources", ProcessResources::class.java) {
     inputs.property("version", project.version)
     expand("version" to project.version)
