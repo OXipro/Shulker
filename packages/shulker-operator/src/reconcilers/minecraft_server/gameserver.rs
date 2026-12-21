@@ -534,6 +534,11 @@ impl<'a> GameServerBuilder {
                 ..EnvVar::default()
             },
             EnvVar {
+                name: "SHULKER_SERVER_MAX_PLAYERS".to_string(),
+                value: Some(minecraft_server.spec.config.max_players.to_string()),
+                ..EnvVar::default()
+            },
+            EnvVar {
                 name: "EULA".to_string(),
                 value: Some("TRUE".to_string()),
                 ..EnvVar::default()
@@ -626,10 +631,14 @@ impl<'a> GameServerBuilder {
                 ..EnvVar::default()
             });
         }
-        if let Some(config) = spec.config.optimal_choice_config.as_ref() {
+        if let Some(config) = crate::reconcilers::optimal_choice::resolve_config_path(
+            &spec.config.optimal_choice_config,
+            spec.config.use_optimal_choice,
+            crate::reconcilers::optimal_choice::SERVER_CONFIG_PATH,
+        ) {
             env.push(EnvVar {
                 name: "SHULKER_OC_CONFIG".to_string(),
-                value: Some(config.clone()),
+                value: Some(config),
                 ..EnvVar::default()
             });
         }
@@ -1220,6 +1229,30 @@ mod tests {
             patches_env.value.as_ref().unwrap(),
             "https://example.com/my_patch.tar.gz"
         );
+    }
+
+    #[tokio::test]
+    async fn get_env_contains_max_players() {
+        let client = create_client_mock();
+        let resourceref_resolver = ResourceRefResolver::new(client);
+        let context = super::GameServerBuilderContext {
+            cluster: &TEST_CLUSTER,
+            agent_config: &AgentConfig {
+                maven_repository: constants::SHULKER_PLUGIN_REPOSITORY.to_string(),
+                version: constants::SHULKER_PLUGIN_VERSION.to_string(),
+            },
+            owning_fleet: None,
+        };
+
+        let env = super::GameServerBuilder::get_env(&resourceref_resolver, &context, &TEST_SERVER)
+            .await
+            .unwrap();
+
+        let max_players = env
+            .iter()
+            .find(|env| env.name == "SHULKER_SERVER_MAX_PLAYERS")
+            .unwrap();
+        assert_eq!(max_players.value.as_ref().unwrap(), "42");
     }
 
     #[tokio::test]

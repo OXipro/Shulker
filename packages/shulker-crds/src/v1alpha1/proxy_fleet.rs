@@ -163,8 +163,16 @@ pub struct ProxyFleetTemplateConfigurationSpec {
     pub optimal_choice_region: Option<String>,
 
     /// Optional path, inside the proxy container, of the Optimal Choice config file.
+    /// When unset and Optimal Choice is enabled, the agent reads
+    /// `/server/optimal-choice.yml`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub optimal_choice_config: Option<String>,
+
+    /// Optimal Choice topology YAML for this proxy fleet. Overrides the
+    /// cluster `optimalChoiceSettings`. Redis connection comes from the
+    /// cluster Redis.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub optimal_choice_settings: Option<String>,
 }
 
 #[cfg(not(tarpaulin_include))]

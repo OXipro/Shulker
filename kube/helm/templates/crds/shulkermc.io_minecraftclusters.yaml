@@ -59,6 +59,10 @@ spec:
                 description: Optimal Choice region of this cluster. A `MinecraftServer`, a `MinecraftServerFleet` template, or a `ProxyFleet` template overrides it by setting `config.optimalChoiceRegion`.
                 nullable: true
                 type: string
+              optimalChoiceSettings:
+                description: Optimal Choice topology YAML for this cluster (`groups`, `friend-cap`, Redis prefix and TTLs, shutdown redirect). Redis connection comes from the cluster Redis. Language files and command UX stay outside Shulker. A `ProxyFleet`, `MinecraftServer`, or `MinecraftServerFleet` overrides it with `config.optimalChoiceSettings`.
+                nullable: true
+                type: string
               redis:
                 description: Redis configuration to use as a synchronization backend for the different Shulker components
                 nullable: true

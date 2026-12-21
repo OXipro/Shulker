@@ -12,6 +12,7 @@ use shulker_crds::v1alpha1::proxy_fleet::ProxyFleet;
 use shulker_kube_utils::reconcilers::builder::ResourceBuilder;
 
 use crate::reconcilers::online_mode::resolve_online_mode;
+use crate::reconcilers::optimal_choice;
 
 use super::ProxyFleetReconciler;
 
@@ -101,6 +102,18 @@ impl<'a> ResourceBuilder<'a> for ConfigMapBuilder {
                     .to_string(),
                 );
             }
+        }
+
+        if let Some(settings) = optimal_choice::resolve_settings(
+            &proxy_fleet
+                .spec
+                .template
+                .spec
+                .config
+                .optimal_choice_settings,
+            context.as_ref().unwrap().cluster,
+        ) {
+            data.insert(optimal_choice::CONFIG_MAP_KEY.to_string(), settings);
         }
 
         let config_map = ConfigMap {
@@ -420,6 +433,7 @@ mod bungeecord {
                 use_optimal_choice: false,
                 optimal_choice_region: None,
                 optimal_choice_config: None,
+                optimal_choice_settings: None,
             };
             let service_spec = Some(ProxyFleetServiceSpec {
                 type_: ProxyFleetServiceType::LoadBalancer,
@@ -633,6 +647,7 @@ mod velocity {
                 use_optimal_choice: false,
                 optimal_choice_region: None,
                 optimal_choice_config: None,
+                optimal_choice_settings: None,
             };
             let service_spec = Some(ProxyFleetServiceSpec {
                 type_: ProxyFleetServiceType::LoadBalancer,

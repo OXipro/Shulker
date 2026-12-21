@@ -521,10 +521,14 @@ impl<'a> FleetBuilder {
                 ..EnvVar::default()
             });
         }
-        if let Some(config) = spec.config.optimal_choice_config.as_ref() {
+        if let Some(config) = crate::reconcilers::optimal_choice::resolve_config_path(
+            &spec.config.optimal_choice_config,
+            spec.config.use_optimal_choice,
+            crate::reconcilers::optimal_choice::PROXY_CONFIG_PATH,
+        ) {
             env.push(EnvVar {
                 name: "SHULKER_OC_CONFIG".to_string(),
-                value: Some(config.clone()),
+                value: Some(config),
                 ..EnvVar::default()
             });
         }

@@ -153,8 +153,16 @@ pub struct MinecraftServerConfigurationSpec {
     pub optimal_choice_region: Option<String>,
 
     /// Optional path, inside the server container, of the Optimal Choice config file.
+    /// When unset and Optimal Choice is enabled, the agent reads
+    /// `/config/optimal-choice.yml`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub optimal_choice_config: Option<String>,
+
+    /// Optimal Choice topology YAML for this server. Overrides the owning
+    /// fleet template, which overrides the cluster `optimalChoiceSettings`.
+    /// Redis connection comes from the cluster Redis.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub optimal_choice_settings: Option<String>,
 }
 
 #[cfg(not(tarpaulin_include))]

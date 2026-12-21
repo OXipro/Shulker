@@ -64,6 +64,7 @@ mod tests {
                 redis: None,
                 external_servers: None,
                 optimal_choice_region: None,
+                optimal_choice_settings: None,
             },
         );
 

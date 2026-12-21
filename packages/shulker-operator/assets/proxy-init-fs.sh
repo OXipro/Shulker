@@ -12,6 +12,10 @@ else
   cp "${SHULKER_CONFIG_DIR}/bungeecord-config.yml" "${SHULKER_PROXY_DATA_DIR}/config.yml"
 fi
 
+if [ -f "${SHULKER_CONFIG_DIR}/optimal-choice.yml" ]; then
+  cp "${SHULKER_CONFIG_DIR}/optimal-choice.yml" "${SHULKER_PROXY_DATA_DIR}/optimal-choice.yml"
+fi
+
 if [ ! -z "${SHULKER_PROXY_PLUGIN_URLS:-}" ]; then
   mkdir -p "${SHULKER_PROXY_DATA_DIR}/plugins"
   for plugin_url in ${SHULKER_PROXY_PLUGIN_URLS//;/ }; do

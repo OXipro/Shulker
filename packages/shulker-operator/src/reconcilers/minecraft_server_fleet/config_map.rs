@@ -9,6 +9,7 @@ use shulker_crds::v1alpha1::minecraft_server_fleet::MinecraftServerFleet;
 use shulker_kube_utils::reconcilers::builder::ResourceBuilder;
 
 use crate::reconcilers::online_mode::resolve_online_mode;
+use crate::reconcilers::optimal_choice;
 
 use super::MinecraftServerFleetReconciler;
 
@@ -50,21 +51,35 @@ impl<'a> ResourceBuilder<'a> for ConfigMapBuilder {
             minecraft_server_fleet.spec.template.spec.config.online_mode,
         );
 
+        let mut data =
+            crate::reconcilers::minecraft_server::config_map::ConfigMapBuilder::get_data_from_spec(
+                &minecraft_server_fleet.spec.template.spec.config,
+                online_mode,
+            );
+        if let Some(settings) = optimal_choice::resolve_settings(
+            &minecraft_server_fleet
+                .spec
+                .template
+                .spec
+                .config
+                .optimal_choice_settings,
+            context.as_ref().unwrap().cluster,
+        ) {
+            data.insert(optimal_choice::CONFIG_MAP_KEY.to_string(), settings);
+        }
+
         let config_map = ConfigMap {
             metadata: ObjectMeta {
                 name: Some(name.to_string()),
                 namespace: Some(minecraft_server_fleet.namespace().unwrap().clone()),
-                labels: Some(
-                    MinecraftServerFleetReconciler::get_labels(minecraft_server_fleet, "config".to_string(), "minecraft-server".to_string()),
-                ),
+                labels: Some(MinecraftServerFleetReconciler::get_labels(
+                    minecraft_server_fleet,
+                    "config".to_string(),
+                    "minecraft-server".to_string(),
+                )),
                 ..ObjectMeta::default()
             },
-            data: Some(
-                crate::reconcilers::minecraft_server::config_map::ConfigMapBuilder::get_data_from_spec(
-                    &minecraft_server_fleet.spec.template.spec.config,
-                    online_mode,
-                ),
-            ),
+            data: Some(data),
             ..ConfigMap::default()
         };
 

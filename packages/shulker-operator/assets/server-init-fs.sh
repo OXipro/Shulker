@@ -10,6 +10,10 @@ if [ "${SHULKER_VERSION_CHANNEL}" == "Paper" ] || [ "${SHULKER_VERSION_CHANNEL}"
   cp "${SHULKER_CONFIG_DIR}/paper-global-config.yml" "${SHULKER_SERVER_CONFIG_DIR}/config/paper-global.yml"
 fi
 
+if [ -f "${SHULKER_CONFIG_DIR}/optimal-choice.yml" ]; then
+  cp "${SHULKER_CONFIG_DIR}/optimal-choice.yml" "${SHULKER_SERVER_CONFIG_DIR}/optimal-choice.yml"
+fi
+
 if [ ! -z "${SHULKER_SERVER_WORLD_URL:-}" ]; then
   (cd "${SHULKER_SERVER_CONFIG_DIR}" && wget "${SHULKER_SERVER_WORLD_URL}" -O - | tar -xzv)
 fi

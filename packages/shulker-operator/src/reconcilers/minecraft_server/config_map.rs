@@ -12,6 +12,7 @@ use shulker_crds::v1alpha1::minecraft_server::MinecraftServerConfigurationSpec;
 use shulker_kube_utils::reconcilers::builder::ResourceBuilder;
 
 use crate::reconcilers::online_mode::resolve_online_mode;
+use crate::reconcilers::optimal_choice;
 
 use super::MinecraftServerReconciler;
 
@@ -61,6 +62,14 @@ impl<'a> ResourceBuilder<'a> for ConfigMapBuilder {
             minecraft_server.spec.config.online_mode,
         );
 
+        let mut data = Self::get_data_from_spec(&minecraft_server.spec.config, online_mode);
+        if let Some(settings) = optimal_choice::resolve_settings(
+            &minecraft_server.spec.config.optimal_choice_settings,
+            context.as_ref().unwrap().cluster,
+        ) {
+            data.insert(optimal_choice::CONFIG_MAP_KEY.to_string(), settings);
+        }
+
         let config_map = ConfigMap {
             metadata: ObjectMeta {
                 name: Some(name.to_string()),
@@ -72,10 +81,7 @@ impl<'a> ResourceBuilder<'a> for ConfigMapBuilder {
                 )),
                 ..ObjectMeta::default()
             },
-            data: Some(Self::get_data_from_spec(
-                &minecraft_server.spec.config,
-                online_mode,
-            )),
+            data: Some(data),
             ..ConfigMap::default()
         };
 

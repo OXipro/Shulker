@@ -307,11 +307,15 @@ spec:
                             nullable: true
                             type: boolean
                           optimalChoiceConfig:
-                            description: Optional path, inside the proxy container, of the Optimal Choice config file.
+                            description: Optional path, inside the proxy container, of the Optimal Choice config file. When unset and Optimal Choice is enabled, the agent reads `/server/optimal-choice.yml`.
                             nullable: true
                             type: string
                           optimalChoiceRegion:
                             description: Optimal Choice region for this proxy fleet. Overrides the cluster `optimalChoiceRegion`.
+                            nullable: true
+                            type: string
+                          optimalChoiceSettings:
+                            description: Optimal Choice topology YAML for this proxy fleet. Overrides the cluster `optimalChoiceSettings`. Redis connection comes from the cluster Redis.
                             nullable: true
                             type: string
                           patches:

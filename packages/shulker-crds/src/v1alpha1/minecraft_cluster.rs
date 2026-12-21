@@ -43,6 +43,14 @@ pub struct MinecraftClusterSpec {
     /// overrides it by setting `config.optimalChoiceRegion`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub optimal_choice_region: Option<String>,
+
+    /// Optimal Choice topology YAML for this cluster (`groups`, `friend-cap`,
+    /// Redis prefix and TTLs, shutdown redirect). Redis connection comes from
+    /// the cluster Redis. Language files and command UX stay outside Shulker.
+    /// A `ProxyFleet`, `MinecraftServer`, or `MinecraftServerFleet` overrides
+    /// it with `config.optimalChoiceSettings`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub optimal_choice_settings: Option<String>,
 }
 
 #[derive(Deserialize, Serialize, Clone, Debug, Default, JsonSchema)]

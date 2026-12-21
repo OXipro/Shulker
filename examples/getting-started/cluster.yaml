@@ -4,3 +4,35 @@ metadata:
   name: getting-started
 spec:
   optimalChoiceRegion: eu
+  optimalChoiceSettings: |
+    friend-cap: 32
+    redis:
+      prefix: oc
+      heartbeat-seconds: 5
+      load-ttl-seconds: 20
+      sticky-ttl-seconds: 21600
+    shutdown-redirect:
+      enabled: true
+      group: hub
+      server: ""
+    groups:
+      hub:
+        tag: lobby
+        commands:
+          - hub
+          - lobby
+        permission: optimalchoice.command.hub
+        mode: fill
+        fill-target: 0.75
+        spread-above: 0.7
+        party-together-until: 0.85
+        party-overflow: split
+        fallback-group: ""
+        friend-weight: 2
+        friend-until: 0.7
+        sticky-bonus: 0.15
+        regions:
+          eu:
+            - eu-2
+          na:
+            - na-2

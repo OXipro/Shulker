@@ -6,6 +6,7 @@ pub mod minecraft_cluster;
 pub mod minecraft_server;
 pub mod minecraft_server_fleet;
 mod online_mode;
+pub mod optimal_choice;
 pub mod proxy_fleet;
 mod redis_ref;
 

@@ -70,6 +70,7 @@ lazy_static! {
                         use_optimal_choice: false,
                         optimal_choice_region: None,
                         optimal_choice_config: None,
+                        optimal_choice_settings: None,
                     },
                     pod_overrides: Some(ProxyFleetTemplatePodOverridesSpec {
                         image: None,
