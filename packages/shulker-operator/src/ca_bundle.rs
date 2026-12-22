@@ -135,7 +135,7 @@ mod tests {
 
     fn sample_config() -> CaBundleConfig {
         CaBundleConfig {
-            config_map: "xinet-ca-bundle".to_string(),
+            config_map: "my-ca-bundle".to_string(),
             key: "ca-certificates.crt".to_string(),
         }
     }
@@ -163,7 +163,7 @@ mod tests {
             .iter()
             .find(|volume| volume.name == VOLUME_NAME)
             .unwrap();
-        assert_eq!(volume.config_map.as_ref().unwrap().name, "xinet-ca-bundle");
+        assert_eq!(volume.config_map.as_ref().unwrap().name, "my-ca-bundle");
 
         for container in pod_spec
             .init_containers
