@@ -82,6 +82,7 @@ lazy_static! {
                         optimal_choice_region: None,
                         optimal_choice_config: None,
                         optimal_choice_settings: None,
+                        config_templates: None,
                     },
                     pod_overrides: Some(MinecraftServerPodOverridesSpec {
                         image: None,

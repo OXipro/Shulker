@@ -374,6 +374,25 @@ impl<'a> FleetBuilder {
             }
         }
 
+        crate::config_templates::apply_to_pod_spec(
+            &mut pod_spec,
+            PROXY_DATA_DIR,
+            proxy_fleet
+                .spec
+                .template
+                .spec
+                .config
+                .config_templates
+                .as_ref(),
+            crate::config_templates::operator_image_from_env().as_deref(),
+            PROXY_SECURITY_CONTEXT.clone(),
+            vec![VolumeMount {
+                name: "proxy-data".to_string(),
+                mount_path: PROXY_DATA_DIR.to_string(),
+                ..VolumeMount::default()
+            }],
+        )?;
+
         crate::ca_bundle::inject_from_env(&mut pod_spec);
 
         let mut pod_labels =

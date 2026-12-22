@@ -11,7 +11,7 @@ use strum::{Display, IntoStaticStr};
 use crate::{
     condition::HasConditions,
     resourceref::ResourceRefSpec,
-    schemas::{ImageOverrideSpec, ProbeOverrideSpec},
+    schemas::{ConfigTemplatesSpec, ImageOverrideSpec, ProbeOverrideSpec},
 };
 
 #[derive(CustomResource, Deserialize, Serialize, Clone, Debug, JsonSchema, Default)]
@@ -163,6 +163,12 @@ pub struct MinecraftServerConfigurationSpec {
     /// Redis connection comes from the cluster Redis.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub optimal_choice_settings: Option<String>,
+
+    /// Optional `@@VAR@@` placeholder substitution on an explicit list of
+    /// files after patches are extracted. Leave unset to keep the current
+    /// init behaviour.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub config_templates: Option<ConfigTemplatesSpec>,
 }
 
 #[cfg(not(tarpaulin_include))]

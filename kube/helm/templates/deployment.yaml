@@ -48,6 +48,8 @@ spec:
               value: {{ .Values.operator.agones.allocator.host }}
             - name: AGONES_ALLOCATOR_GRPC_PORT
               value: {{ quote .Values.operator.agones.allocator.grpcPort }}
+            - name: SHULKER_OPERATOR_IMAGE
+              value: "{{ .Values.operator.image.repository }}:{{ .Values.operator.image.tag | default .Chart.AppVersion }}"
             {{- if .Values.operator.caBundle.configMap }}
             - name: SHULKER_CA_BUNDLE_CONFIGMAP
               value: {{ .Values.operator.caBundle.configMap | quote }}

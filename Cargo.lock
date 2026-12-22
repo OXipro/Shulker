@@ -2595,6 +2595,7 @@ dependencies = [
  "shulker-kube-utils",
  "shulker-sdk",
  "shulker-utils",
+ "tempfile",
  "thiserror 2.0.21",
  "tokio",
  "tokio-util",

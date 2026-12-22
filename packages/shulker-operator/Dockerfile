@@ -40,7 +40,9 @@ RUN \
     cd ../google-open-match-sdk && npx buf generate
 RUN cd packages/shulker-operator && cargo build --release --bins --target=$(cat /.rust-triple)
 RUN cp dist/rust/$(cat /.rust-triple)/release/shulker-operator dist/rust/release/shulker-operator
+RUN cp dist/rust/$(cat /.rust-triple)/release/shulker-config-templates dist/rust/release/shulker-config-templates
 
 FROM gcr.io/distroless/cc-debian12:nonroot
 COPY --from=builder /build/dist/rust/release/shulker-operator /
+COPY --from=builder /build/dist/rust/release/shulker-config-templates /
 ENTRYPOINT [ "/shulker-operator" ]

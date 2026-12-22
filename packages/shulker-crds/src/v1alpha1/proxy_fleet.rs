@@ -11,7 +11,10 @@ use strum::{Display, IntoStaticStr};
 use crate::{
     condition::HasConditions,
     resourceref::ResourceRefSpec,
-    schemas::{FleetAutoscalingSpec, ImageOverrideSpec, ProbeOverrideSpec, TemplateSpec},
+    schemas::{
+        ConfigTemplatesSpec, FleetAutoscalingSpec, ImageOverrideSpec, ProbeOverrideSpec,
+        TemplateSpec,
+    },
 };
 
 #[derive(CustomResource, Deserialize, Serialize, Clone, Debug, JsonSchema)]
@@ -173,6 +176,12 @@ pub struct ProxyFleetTemplateConfigurationSpec {
     /// cluster Redis.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub optimal_choice_settings: Option<String>,
+
+    /// Optional `@@VAR@@` placeholder substitution on an explicit list of
+    /// files after patches are extracted. Leave unset to keep the current
+    /// init behaviour.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub config_templates: Option<ConfigTemplatesSpec>,
 }
 
 #[cfg(not(tarpaulin_include))]

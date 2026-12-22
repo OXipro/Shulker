@@ -1,4 +1,5 @@
 use google_agones_crds::v1::fleet_autoscaler::FleetAutoscalerPolicySpec;
+use k8s_openapi::api::core::v1::{EnvFromSource, EnvVar};
 use kube::core::ObjectMeta;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -34,6 +35,27 @@ pub struct ImageOverrideSpec {
 #[serde(rename_all = "camelCase")]
 pub struct FleetAutoscalingSpec {
     pub agones_policy: Option<FleetAutoscalerPolicySpec>,
+}
+
+/// Optional placeholder substitution applied to an explicit list of files
+/// after patches are extracted and before the server or proxy starts.
+#[derive(Deserialize, Serialize, Clone, Debug, JsonSchema, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ConfigTemplatesSpec {
+    /// Relative file paths inside the server or proxy directory to template.
+    /// Absolute paths and parent-directory traversal are rejected.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub files: Vec<String>,
+
+    /// Extra environment variables passed to the templating init container.
+    /// Use standard Kubernetes `valueFrom.secretKeyRef` entries to inject
+    /// Secret values without putting them in the custom resource.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub env: Option<Vec<EnvVar>>,
+
+    /// Extra `envFrom` sources passed to the templating init container.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub env_from: Option<Vec<EnvFromSource>>,
 }
 
 /// Overrides for a Kubernetes container probe (readiness or liveness).

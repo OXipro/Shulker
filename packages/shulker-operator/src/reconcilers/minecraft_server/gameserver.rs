@@ -393,6 +393,19 @@ impl<'a> GameServerBuilder {
             }
         }
 
+        crate::config_templates::apply_to_pod_spec(
+            &mut pod_spec,
+            MINECRAFT_SERVER_CONFIG_DIR,
+            minecraft_server.spec.config.config_templates.as_ref(),
+            crate::config_templates::operator_image_from_env().as_deref(),
+            PROXY_SECURITY_CONTEXT.clone(),
+            vec![VolumeMount {
+                name: "server-config".to_string(),
+                mount_path: MINECRAFT_SERVER_CONFIG_DIR.to_string(),
+                ..VolumeMount::default()
+            }],
+        )?;
+
         crate::ca_bundle::inject_from_env(&mut pod_spec);
 
         let mut pod_labels = minecraft_server.labels().clone();

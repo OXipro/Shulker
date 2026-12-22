@@ -13,6 +13,11 @@ path = "src/main.rs"
 doc = false
 # required-features = ["shulker-operator-bin"]
 
+[[bin]]
+name = "shulker-config-templates"
+path = "src/bin/shulker_config_templates.rs"
+doc = false
+
 [lib]
 name = "shulker_operator"
 path = "src/lib.rs"
@@ -56,6 +61,7 @@ http.workspace = true
 hyper.workspace = true
 insta.workspace = true
 serde_json.workspace = true
+tempfile.workspace = true
 tokio.workspace = true
 tower-test.workspace = true
 

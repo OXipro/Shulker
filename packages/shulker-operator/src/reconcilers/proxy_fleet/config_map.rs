@@ -434,6 +434,7 @@ mod bungeecord {
                 optimal_choice_region: None,
                 optimal_choice_config: None,
                 optimal_choice_settings: None,
+                config_templates: None,
             };
             let service_spec = Some(ProxyFleetServiceSpec {
                 type_: ProxyFleetServiceType::LoadBalancer,
@@ -648,6 +649,7 @@ mod velocity {
                 optimal_choice_region: None,
                 optimal_choice_config: None,
                 optimal_choice_settings: None,
+                config_templates: None,
             };
             let service_spec = Some(ProxyFleetServiceSpec {
                 type_: ProxyFleetServiceType::LoadBalancer,
