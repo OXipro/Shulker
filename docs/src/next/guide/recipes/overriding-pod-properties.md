@@ -37,6 +37,44 @@ spec:
             value: '50504' // [!code focus]
 ```
 
+`podOverrides.env` and `podOverrides.envFrom` are applied only to the
+main server or proxy container. They are not copied into `init-fs`.
+Use `config.configTemplates` when a value must be substituted into a
+file during init.
+
+Kubernetes resolves `valueFrom.secretKeyRef` and `envFrom.secretRef`
+when the container starts. Shulker never reads those Secret values.
+Names starting with `SHULKER_` are reserved for the operator.
+
+```yaml
+apiVersion: shulkermc.io/v1alpha1
+kind: MinecraftServerFleet
+metadata:
+  name: my-server
+spec:
+  clusterRef:
+    name: my-cluster
+  replicas: 1
+  template:
+    spec: // [!code focus]
+      podOverrides: // [!code focus]
+        envFrom: // [!code focus]
+          - prefix: DB_ // [!code focus]
+            secretRef: // [!code focus]
+              name: my-db-secret // [!code focus]
+          - configMapRef: // [!code focus]
+              name: my-app-config // [!code focus]
+        env: // [!code focus]
+          - name: DB_PASSWORD // [!code focus]
+            valueFrom: // [!code focus]
+              secretKeyRef: // [!code focus]
+                name: my-db-secret // [!code focus]
+                key: password // [!code focus]
+```
+
+The same fields are available on `ProxyFleet.spec.template.spec.podOverrides`
+and on a standalone `MinecraftServer`.
+
 ## Setting custom affinities
 
 By default, Agones adds a _preferred_ scheduling on nodes
