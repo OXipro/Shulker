@@ -3,6 +3,7 @@ pub mod api;
 pub mod ca_bundle;
 pub mod config_templates;
 pub mod constants;
+pub mod container_env;
 pub mod reconcilers;
 pub mod resources;
 pub mod summon;

@@ -5,8 +5,10 @@ metadata:
 spec:
   group: shulkermc.io
   names:
+    categories: []
     kind: MinecraftCluster
     plural: minecraftclusters
+    shortNames: []
     singular: minecraftcluster
   scope: Namespaced
   versions:

@@ -5,8 +5,10 @@ metadata:
 spec:
   group: shulkermc.io
   names:
+    categories: []
     kind: ProxyFleet
     plural: proxyfleets
+    shortNames: []
     singular: proxyfleet
   scope: Namespaced
   versions:
@@ -1050,7 +1052,7 @@ spec:
                                 type: object
                             type: object
                           env:
-                            description: Extra environment variables to add to the crated `Pod`
+                            description: Extra environment variables to add to the main proxy container. Takes precedence over variables Shulker sets itself, except names starting with `SHULKER_`, which are reserved and ignored.
                             items:
                               description: EnvVar represents an environment variable present in a Container.
                               properties:
@@ -1125,6 +1127,41 @@ spec:
                                   type: object
                               required:
                               - name
+                              type: object
+                            nullable: true
+                            type: array
+                          envFrom:
+                            description: Extra `envFrom` sources for the main proxy container. Supports standard Kubernetes `secretRef` (including `prefix`) and `configMapRef`. The operator never reads Secret values; kubelet resolves them when the container starts.
+                            items:
+                              description: EnvFromSource represents the source of a set of ConfigMaps or Secrets
+                              properties:
+                                configMapRef:
+                                  description: The ConfigMap to select from
+                                  properties:
+                                    name:
+                                      description: 'Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names'
+                                      type: string
+                                    optional:
+                                      description: Specify whether the ConfigMap must be defined
+                                      type: boolean
+                                  required:
+                                  - name
+                                  type: object
+                                prefix:
+                                  description: Optional text to prepend to the name of each environment variable. Must be a C_IDENTIFIER.
+                                  type: string
+                                secretRef:
+                                  description: The Secret to select from
+                                  properties:
+                                    name:
+                                      description: 'Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names'
+                                      type: string
+                                    optional:
+                                      description: Specify whether the Secret must be defined
+                                      type: boolean
+                                  required:
+                                  - name
+                                  type: object
                               type: object
                             nullable: true
                             type: array

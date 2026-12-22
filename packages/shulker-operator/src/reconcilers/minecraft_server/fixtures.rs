@@ -70,6 +70,7 @@ lazy_static! {
                     value: Some("my_value".to_string()),
                     ..EnvVar::default()
                 }]),
+                env_from: None,
                 resources: None,
                 affinity: None,
                 node_selector: Some(BTreeMap::from([(

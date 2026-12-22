@@ -391,6 +391,10 @@ impl<'a> GameServerBuilder {
                     .unwrap()
                     .append(&mut ports_overrides.clone());
             }
+
+            if let Some(env_from) = &pod_overrides.env_from {
+                pod_spec.containers[0].env_from = Some(env_from.clone());
+            }
         }
 
         crate::config_templates::apply_to_pod_spec(
@@ -732,7 +736,7 @@ impl<'a> GameServerBuilder {
 
         if let Some(pod_overrides) = &spec.pod_overrides {
             if let Some(env_overrides) = &pod_overrides.env {
-                env.extend(env_overrides.clone());
+                crate::container_env::append_user_env(&mut env, env_overrides);
             }
         }
 
@@ -794,7 +798,9 @@ impl<'a> GameServerBuilder {
 mod tests {
     use google_agones_crds::v1::game_server::GameServerHealthSpec;
     use k8s_openapi::api::core::v1::{
-        ContainerPort, EmptyDirVolumeSource, EnvVar, LocalObjectReference, Volume, VolumeMount,
+        ConfigMapEnvSource, ContainerPort, EmptyDirVolumeSource, EnvFromSource, EnvVar,
+        EnvVarSource, LocalObjectReference, SecretEnvSource, SecretKeySelector, Volume,
+        VolumeMount,
     };
     use shulker_crds::{
         resourceref::ResourceRefSpec, schemas::ImageOverrideSpec,
@@ -1154,6 +1160,108 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn get_pod_template_spec_renders_env_from_on_main_container_only() {
+        let client = create_client_mock();
+        let resourceref_resolver = ResourceRefResolver::new(client);
+        let mut server = TEST_SERVER.clone();
+        server.spec.pod_overrides.as_mut().unwrap().env_from = Some(vec![
+            EnvFromSource {
+                prefix: Some("DB_".to_string()),
+                secret_ref: Some(SecretEnvSource {
+                    name: "my-db-secret".to_string(),
+                    optional: Some(false),
+                }),
+                ..EnvFromSource::default()
+            },
+            EnvFromSource {
+                config_map_ref: Some(ConfigMapEnvSource {
+                    name: "my-app-config".to_string(),
+                    optional: Some(true),
+                }),
+                ..EnvFromSource::default()
+            },
+        ]);
+        server.spec.pod_overrides.as_mut().unwrap().env = Some(vec![EnvVar {
+            name: "DB_PASSWORD".to_string(),
+            value_from: Some(EnvVarSource {
+                secret_key_ref: Some(SecretKeySelector {
+                    name: "my-db-secret".to_string(),
+                    key: "password".to_string(),
+                    ..SecretKeySelector::default()
+                }),
+                ..EnvVarSource::default()
+            }),
+            ..EnvVar::default()
+        }]);
+        let context = super::GameServerBuilderContext {
+            cluster: &TEST_CLUSTER,
+            agent_config: &AgentConfig {
+                maven_repository: constants::SHULKER_PLUGIN_REPOSITORY.to_string(),
+                version: constants::SHULKER_PLUGIN_VERSION.to_string(),
+            },
+            owning_fleet: None,
+        };
+
+        let pod_template = super::GameServerBuilder::get_pod_template_spec(
+            &resourceref_resolver,
+            &context,
+            &server,
+        )
+        .await
+        .unwrap();
+        let pod_spec = pod_template.spec.as_ref().unwrap();
+        let main = &pod_spec.containers[0];
+        let init_fs = pod_spec
+            .init_containers
+            .as_ref()
+            .unwrap()
+            .iter()
+            .find(|container| container.name == "init-fs")
+            .unwrap();
+
+        let env_from = main.env_from.as_ref().unwrap();
+        assert_eq!(env_from.len(), 2);
+        assert_eq!(env_from[0].prefix.as_deref(), Some("DB_"));
+        assert_eq!(
+            env_from[0]
+                .secret_ref
+                .as_ref()
+                .map(|secret| secret.name.as_str()),
+            Some("my-db-secret")
+        );
+        assert_eq!(
+            env_from[1]
+                .config_map_ref
+                .as_ref()
+                .map(|config_map| config_map.name.as_str()),
+            Some("my-app-config")
+        );
+        assert!(main.env.as_ref().unwrap().iter().any(|item| {
+            item.name == "DB_PASSWORD"
+                && item
+                    .value_from
+                    .as_ref()
+                    .and_then(|source| source.secret_key_ref.as_ref())
+                    .map(|secret| secret.name.as_str())
+                    == Some("my-db-secret")
+        }));
+        assert!(main
+            .env
+            .as_ref()
+            .unwrap()
+            .iter()
+            .any(|item| item.name == "SHULKER_CLUSTER_NAME"));
+
+        assert!(init_fs.env_from.is_none());
+        assert!(!init_fs
+            .env
+            .as_ref()
+            .unwrap()
+            .iter()
+            .any(|item| item.name == "DB_PASSWORD"));
+    }
+
+    #[tokio::test]
     async fn get_init_env_contains_world() {
         // G
         let client = create_client_mock();
@@ -1374,6 +1482,58 @@ mod tests {
             .for_each(|env_override| {
                 assert!(env.contains(env_override));
             });
+    }
+
+    #[tokio::test]
+    async fn get_env_ignores_reserved_shulker_overrides() {
+        let client = create_client_mock();
+        let resourceref_resolver = ResourceRefResolver::new(client);
+        let mut server = TEST_SERVER.clone();
+        server.spec.pod_overrides.as_mut().unwrap().env = Some(vec![
+            EnvVar {
+                name: "SHULKER_CLUSTER_NAME".to_string(),
+                value: Some("hijacked".to_string()),
+                ..EnvVar::default()
+            },
+            EnvVar {
+                name: "DB_PASSWORD".to_string(),
+                value_from: Some(EnvVarSource {
+                    secret_key_ref: Some(SecretKeySelector {
+                        name: "my-db-secret".to_string(),
+                        key: "password".to_string(),
+                        ..SecretKeySelector::default()
+                    }),
+                    ..EnvVarSource::default()
+                }),
+                ..EnvVar::default()
+            },
+        ]);
+        let context = super::GameServerBuilderContext {
+            cluster: &TEST_CLUSTER,
+            agent_config: &AgentConfig {
+                maven_repository: constants::SHULKER_PLUGIN_REPOSITORY.to_string(),
+                version: constants::SHULKER_PLUGIN_VERSION.to_string(),
+            },
+            owning_fleet: None,
+        };
+
+        let env = super::GameServerBuilder::get_env(&resourceref_resolver, &context, &server)
+            .await
+            .unwrap();
+
+        assert_eq!(
+            env.iter()
+                .filter(|item| item.name == "SHULKER_CLUSTER_NAME")
+                .count(),
+            1
+        );
+        assert_eq!(
+            env.iter()
+                .find(|item| item.name == "SHULKER_CLUSTER_NAME")
+                .and_then(|item| item.value.as_deref()),
+            Some("my-cluster")
+        );
+        assert!(env.iter().any(|item| item.name == "DB_PASSWORD"));
     }
 
     #[tokio::test]

@@ -222,9 +222,18 @@ pub struct ProxyFleetTemplatePodOverridesSpec {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub image: Option<ImageOverrideSpec>,
 
-    /// Extra environment variables to add to the crated `Pod`
+    /// Extra environment variables to add to the main proxy container.
+    /// Takes precedence over variables Shulker sets itself, except names
+    /// starting with `SHULKER_`, which are reserved and ignored.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub env: Option<Vec<k8s_openapi::api::core::v1::EnvVar>>,
+
+    /// Extra `envFrom` sources for the main proxy container. Supports
+    /// standard Kubernetes `secretRef` (including `prefix`) and
+    /// `configMapRef`. The operator never reads Secret values; kubelet
+    /// resolves them when the container starts.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub env_from: Option<Vec<k8s_openapi::api::core::v1::EnvFromSource>>,
 
     /// The desired compute resource requirements of the created `Pod`
     #[serde(skip_serializing_if = "Option::is_none")]

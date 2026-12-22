@@ -215,11 +215,20 @@ pub struct MinecraftServerPodOverridesSpec {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub image: Option<ImageOverrideSpec>,
 
-    /// Extra environment variables to add to the created `Pod`. Also applies
-    /// to `MinecraftServerFleet`, which templates this spec. Takes
-    /// precedence over variables Shulker sets itself, e.g. RCON_PASSWORD
+    /// Extra environment variables to add to the main server container.
+    /// Also applies to `MinecraftServerFleet`, which templates this spec.
+    /// Takes precedence over variables Shulker sets itself, e.g.
+    /// `RCON_PASSWORD`. Names starting with `SHULKER_` are reserved and
+    /// ignored.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub env: Option<Vec<k8s_openapi::api::core::v1::EnvVar>>,
+
+    /// Extra `envFrom` sources for the main server container. Supports
+    /// standard Kubernetes `secretRef` (including `prefix`) and
+    /// `configMapRef`. The operator never reads Secret values; kubelet
+    /// resolves them when the container starts.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub env_from: Option<Vec<k8s_openapi::api::core::v1::EnvFromSource>>,
 
     /// The desired compute resource requirements of the created `Pod`
     #[serde(skip_serializing_if = "Option::is_none")]
