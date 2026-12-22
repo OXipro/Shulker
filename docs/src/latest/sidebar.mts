@@ -37,6 +37,10 @@ export default [
         link: link('/guide/recipes/adding-custom-content'),
       },
       {
+        text: 'Injecting config placeholders',
+        link: link('/guide/recipes/injecting-config-placeholders'),
+      },
+      {
         text: 'Enabling proxy protocol',
         link: link('/guide/recipes/enabling-proxy-protocol'),
       },
