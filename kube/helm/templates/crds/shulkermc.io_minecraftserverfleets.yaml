@@ -5,10 +5,8 @@ metadata:
 spec:
   group: shulkermc.io
   names:
-    categories: []
     kind: MinecraftServerFleet
     plural: minecraftserverfleets
-    shortNames: []
     singular: minecraftserverfleet
   scope: Namespaced
   versions:

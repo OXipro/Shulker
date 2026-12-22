@@ -5,10 +5,8 @@ metadata:
 spec:
   group: shulkermc.io
   names:
-    categories: []
     kind: ProxyFleet
     plural: proxyfleets
-    shortNames: []
     singular: proxyfleet
   scope: Namespaced
   versions:
