@@ -5,10 +5,8 @@ metadata:
 spec:
   group: shulkermc.io
   names:
-    categories: []
     kind: MinecraftServer
     plural: minecraftservers
-    shortNames: []
     singular: minecraftserver
   scope: Namespaced
   versions:
