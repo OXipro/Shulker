@@ -61,6 +61,10 @@ operator:
   caBundle:
     configMap: ""
     key: ca-certificates.crt
+    # Optional Java truststore from the same ConfigMap. Empty disables injection.
+    javaTruststoreKey: ""
+    javaTruststorePassword: ""
+    javaTruststoreType: ""
 
   podAnnotations: {}
 

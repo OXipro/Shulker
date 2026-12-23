@@ -57,6 +57,16 @@ spec:
               value: {{ .Values.operator.caBundle.key | default "ca-certificates.crt" | quote }}
             - name: SSL_CERT_FILE
               value: {{ printf "/trust/%s" (.Values.operator.caBundle.key | default "ca-certificates.crt") | quote }}
+            {{- if .Values.operator.caBundle.javaTruststoreKey }}
+            - name: SHULKER_CA_BUNDLE_JAVA_TRUSTSTORE_KEY
+              value: {{ .Values.operator.caBundle.javaTruststoreKey | quote }}
+            - name: SHULKER_CA_BUNDLE_JAVA_TRUSTSTORE_PASSWORD
+              value: {{ .Values.operator.caBundle.javaTruststorePassword | default "changeit" | quote }}
+            {{- if .Values.operator.caBundle.javaTruststoreType }}
+            - name: SHULKER_CA_BUNDLE_JAVA_TRUSTSTORE_TYPE
+              value: {{ .Values.operator.caBundle.javaTruststoreType | quote }}
+            {{- end }}
+            {{- end }}
             {{- end }}
             {{- with .Values.extraEnv }}
             {{- toYaml . | nindent 12 }}
