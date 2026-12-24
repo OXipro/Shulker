@@ -67,3 +67,17 @@ Logs report only the processed file count, or the relative file path and
 missing variable name. Secret values are never written to logs.
 
 Unlisted files are left untouched, even if they contain `@@SOMETHING@@`.
+
+## Built-in `SERVER_TAG`
+
+When `configTemplates.files` is set on a `MinecraftServer` or
+`MinecraftServerFleet` template, Shulker injects `SERVER_TAG` into the
+templating container. `@@SERVER_TAG@@` is then replaced with that value.
+
+The value is the first non-empty entry in `spec.tags`. A server with
+`tags: [lobby]` therefore receives `lobby`. A server with several tags uses
+the first tag only. Proxy fleets do not define server tags, so they do not
+receive this built-in value.
+
+`@@SERVER_TAG@@` is useful when several patches share one base file. A
+single-server patch can keep a literal value instead.

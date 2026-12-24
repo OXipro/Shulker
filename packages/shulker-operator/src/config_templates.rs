@@ -14,8 +14,20 @@ pub const FILES_ENV: &str = "SHULKER_CONFIG_TEMPLATE_FILES";
 pub const ROOT_ENV: &str = "SHULKER_CONFIG_TEMPLATE_ROOT";
 pub const OPERATOR_IMAGE_ENV: &str = "SHULKER_OPERATOR_IMAGE";
 pub const BINARY_PATH: &str = "/shulker-config-templates";
+pub const SERVER_TAG_ENV: &str = "SERVER_TAG";
 
 const PLACEHOLDER_START: &str = "@@";
+
+/// Returns the tag used for `@@SERVER_TAG@@`.
+///
+/// When a server has several tags, the first tag is used. An empty tag list
+/// yields `None`, and a listed file that still contains `@@SERVER_TAG@@`
+/// then fails with the usual missing-variable error.
+pub fn server_tag_from_tags(tags: &[String]) -> Option<&str> {
+    tags.iter()
+        .map(|tag| tag.trim())
+        .find(|tag| !tag.is_empty())
+}
 
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigTemplateError {
@@ -51,6 +63,7 @@ pub fn apply_to_pod_spec(
     operator_image: Option<&str>,
     security_context: SecurityContext,
     volume_mounts: Vec<VolumeMount>,
+    server_tag: Option<&str>,
 ) -> Result<(), ConfigTemplateError> {
     let Some(templates) = templates.filter(|templates| !templates.files.is_empty()) else {
         return Ok(());
@@ -80,6 +93,13 @@ pub fn apply_to_pod_spec(
     ];
     if let Some(extra_env) = templates.env.as_ref() {
         env.extend(extra_env.clone());
+    }
+    if let Some(tag) = server_tag.map(str::trim).filter(|tag| !tag.is_empty()) {
+        env.push(EnvVar {
+            name: SERVER_TAG_ENV.to_string(),
+            value: Some(tag.to_string()),
+            ..EnvVar::default()
+        });
     }
 
     let container = Container {
@@ -446,6 +466,7 @@ mod tests {
             Some("example.com/shulker-operator:test"),
             SecurityContext::default(),
             vec![],
+            None,
         )
         .unwrap();
 
@@ -482,6 +503,7 @@ mod tests {
                 mount_path: "/config".to_string(),
                 ..VolumeMount::default()
             }],
+            Some("lobby"),
         )
         .unwrap();
 
@@ -496,6 +518,22 @@ mod tests {
         assert!(env.iter().any(|item| item.name == FILES_ENV
             && item.value.as_deref() == Some("plugins/MyPlugin/config.yml")));
         assert!(env.iter().any(|item| item.name == "DB_PASSWORD"));
+        assert!(env
+            .iter()
+            .any(|item| item.name == SERVER_TAG_ENV && item.value.as_deref() == Some("lobby")));
+    }
+
+    #[test]
+    fn first_non_empty_tag_is_the_server_tag() {
+        assert_eq!(
+            server_tag_from_tags(&["lobby".to_string(), "hub".to_string()]),
+            Some("lobby")
+        );
+        assert_eq!(
+            server_tag_from_tags(&["".to_string(), "cme-pillars".to_string()]),
+            Some("cme-pillars")
+        );
+        assert_eq!(server_tag_from_tags(&[]), None);
     }
 
     #[test]

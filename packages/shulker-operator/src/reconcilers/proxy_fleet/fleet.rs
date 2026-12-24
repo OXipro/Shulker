@@ -395,6 +395,7 @@ impl<'a> FleetBuilder {
                 mount_path: PROXY_DATA_DIR.to_string(),
                 ..VolumeMount::default()
             }],
+            None,
         )?;
 
         crate::ca_bundle::inject_from_env(&mut pod_spec);

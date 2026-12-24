@@ -408,6 +408,7 @@ impl<'a> GameServerBuilder {
                 mount_path: MINECRAFT_SERVER_CONFIG_DIR.to_string(),
                 ..VolumeMount::default()
             }],
+            crate::config_templates::server_tag_from_tags(&minecraft_server.spec.tags),
         )?;
 
         crate::ca_bundle::inject_from_env(&mut pod_spec);
